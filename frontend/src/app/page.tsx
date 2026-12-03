@@ -11,6 +11,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
     <header className="toolbar team-toolbar"><TeamBrand /></header>
     <main className="team-entry-main">
       <h1>Choose a workspace</h1>
+      <p>Review packaging artwork from the first change request to the revised proof.</p>
       <div className="team-entry-grid">
         {(["product", "design"] as const).map((team) => {
           const info = teams[team];

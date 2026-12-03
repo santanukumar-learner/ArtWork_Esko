@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useState, type FormEvent } from "react";
 import {
   BookOpen, ChevronRight, ClipboardCheck, FileCheck2, FileSearch, Files, FolderOpen, History, House, MessageCircle, Plus,
@@ -83,9 +82,9 @@ function Dashboard({ projects, busy, refreshing, startDemo, newProject, refresh,
       </button>)}</div> : <div className="projects-empty"><FolderOpen size={19} aria-hidden="true" />
         <span>{refreshing ? "Loading the design queue…" : view === "product" ? "Product Team submissions will appear here." : "There are no projects in this workspace yet."}</span></div>}
     </section>
-    <section className="design-demo white-panel" aria-label="Berry Crunch example project">
-      <Image src="/berry-carton.webp" width={776} height={649} alt="Original Berry Crunch carton dieline" />
-      <div><h2>Berry Crunch demo</h2><p>Explore a carton revision and two synthetic proofs.</p></div>
+    <section className="design-demo white-panel" aria-labelledby="design-demo-heading">
+      <span className="team-tile-icon"><FileSearch size={22} aria-hidden="true" /></span>
+      <div><h2 id="design-demo-heading">Example project</h2><p>Try an artwork revision and compare two sample proofs.</p></div>
       <Button variant="outline" onClick={startDemo} disabled={busy}><FileCheck2 size={17} aria-hidden="true" />Open Berry Crunch demo</Button>
     </section>
   </>;

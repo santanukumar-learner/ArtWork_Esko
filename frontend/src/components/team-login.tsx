@@ -67,9 +67,10 @@ export function TeamLogin({ team, query = "", mode = "login" }: { team: Team; qu
       <TeamBrand />
       <figure className="team-art-sheet">
         <div className="team-art-grid">
-          <Image src="/berry-carton.webp" width={776} height={649} alt="Dancing Fish Berry Crunch flattened carton dieline" priority />
+          <Image src="/packaging-formats.webp" width={1120} height={1120}
+            alt="Unbranded folding carton, stand-up pouch, and label roll" sizes="(max-width: 1100px) 40vw, 440px" priority />
         </div>
-        <figcaption><FileImage size={15} aria-hidden="true" /> Sample carton artwork</figcaption>
+        <figcaption><FileImage size={15} aria-hidden="true" /> Cartons, pouches, and labels</figcaption>
       </figure>
     </section>
     <section className="team-login-body">

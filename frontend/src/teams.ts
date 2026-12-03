@@ -6,14 +6,14 @@ export const teams = {
     dashboard: "/product",
     login: "/product/login",
     signup: "/product/signup",
-    description: "Submit artwork and change requests. Review briefs and download checked proofs.",
+    description: "Submit packaging artwork and change requests. Approve revision briefs and download checked proofs.",
   },
   design: {
     name: "Design Team",
     dashboard: "/design",
     login: "/design/login",
     signup: "/design/signup",
-    description: "Review artwork requests, send briefs for approval, and verify revised proofs.",
+    description: "Turn packaging change requests into revision briefs, route them for approval, and verify revised proofs.",
   },
 } as const satisfies Record<Team, { name: string; dashboard: string; login: string; signup: string; description: string }>;
 

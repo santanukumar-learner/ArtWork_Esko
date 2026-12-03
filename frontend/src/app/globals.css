@@ -330,6 +330,7 @@ a.text-action, .text-action:hover { text-decoration: underline; }
 .team-entry { min-height: 100dvh; }
 .team-entry-main { max-width: 880px; padding: clamp(40px, 8vw, 108px) clamp(17px, 4vw, 48px); margin: 0 auto; }
 .team-entry-main h1, .team-login-card h1 { color: var(--ink); font-size: clamp(2rem, 4.1vw, 2.875rem); line-height: 1.12; letter-spacing: -.037em; font-weight: 750; }
+.team-entry-main > p { margin-top: 8px; color: var(--muted-foreground); }
 .team-entry-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 26px; }
 .team-tile { display: grid; gap: 10px; padding: clamp(19px, 4vw, 31px); color: var(--ink); transition: border-color .15s, box-shadow .15s; }
 .team-tile:hover { border-color: var(--primary); box-shadow: 0 4px 16px rgb(24 44 79 / .09); }
@@ -469,8 +470,7 @@ a.text-action, .text-action:hover { text-decoration: underline; }
 .design-queue-table .project-stage { grid-column: 4; }
 .design-queue-table .project-row-date { grid-column: 5; text-align: right; }
 .design-queue-table .project-row > svg:last-child { grid-column: 6; color: var(--muted-foreground); }
-.design-demo { display: grid; grid-template-columns: 78px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 12px 15px; }
-.design-demo img { width: 100%; height: auto; border: 1px solid var(--border); border-radius: var(--control-radius); }
+.design-demo { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 12px 15px; }
 .design-demo p { font-size: var(--text-control); color: var(--muted-foreground); }
 .handoff-source { padding: 9px 13px; margin-bottom: 13px; }
 .handoff-source summary { cursor: pointer; font-weight: 700; color: var(--primary); }
@@ -538,7 +538,7 @@ a.text-action, .text-action:hover { text-decoration: underline; }
   .design-queue-table .project-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; padding: 9px; gap: 5px 8px; }
   .design-queue-table .project-stage { grid-column: 2; grid-row: 2; }
   .design-queue-table .project-row > svg:last-child { grid-column: 3; grid-row: 1 / span 2; }
-  .design-demo { grid-template-columns: 52px minmax(0, 1fr); padding: 10px; gap: 8px; }
+  .design-demo { grid-template-columns: auto minmax(0, 1fr); padding: 10px; gap: 8px; }
   .design-demo .button { grid-column: 1 / -1; justify-self: start; }
 }
 @media (max-width: 400px) {
