@@ -1,0 +1,1846 @@
+{
+  "version": 1,
+  "approved_at": "2026-12-02T16:34:17+00:00",
+  "rows": [
+    {
+      "id": "R01",
+      "field": "net_weight",
+      "element": "Net quantity",
+      "current": "480g",
+      "target": "600 g",
+      "location": "Back panel · page 1",
+      "reason": "Explicit change requested in the product-team email.",
+      "source": "Email line 1, column 37 · from 480 g to 600 g",
+      "evidence": [
+        {
+          "id": "net_weight-9416119e245f",
+          "field": "net_weight",
+          "text": "480g",
+          "panel": "Back panel",
+          "page": 1,
+          "bbox": [
+            179.68,
+            785.35,
+            209.64,
+            797.71
+          ],
+          "method": "native_pdf",
+          "source": "berry-crunch.original.pdf",
+          "confidence": 1.0,
+          "verification": "observed",
+          "font_size_pt": 12.36
+        }
+      ],
+      "reference_evidence": [
+        {
+          "source": "berry-crunch.draft.xlsx",
+          "sheet": "Content Sheet - US",
+          "cell": "B3",
+          "column": 2,
+          "label_cell": "A3",
+          "text": "480g",
+          "label": "Portions Selected"
+        },
+        {
+          "source": "berry-crunch.draft.xlsx",
+          "sheet": "Content Sheet - US",
+          "cell": "B35",
+          "column": 2,
+          "label_cell": "A35",
+          "text": "480g",
+          "label": "Package Size / Net Weight"
+        }
+      ],
+      "status": "ready",
+      "action": "replace",
+      "required": true,
+      "instruction_ids": [
+        "I01"
+      ],
+      "category": "explicit",
+      "decision": "accept",
+      "note": ""
+    },
+    {
+      "id": "R02",
+      "field": "oil",
+      "element": "Ingredient declaration — oil",
+      "current": "Vegetable Oil (Rapeseed and Sunflower in varying proportions)",
+      "target": "sunflower oil",
+      "location": "Back panel · page 1",
+      "reason": "Use the specified oil in the ingredient declaration. The artwork lists sunflower seeds as a separate ingredient.",
+      "source": "Email line 1, column 123 · the oil is now sunflower oil only",
+      "evidence": [
+        {
+          "id": "oil-dc3e5cb185f3",
+          "field": "oil",
+          "text": "Vegetable Oil (Rapeseed and Sunflower in varying proportions)",
+          "panel": "Back panel",
+          "page": 1,
+          "bbox": [
+            134.56,
+            618.91,
+            235.83,
+            639.91
+          ],
+          "method": "native_pdf",
+          "source": "berry-crunch.original.pdf",
+          "confidence": 1.0,
+          "verification": "observed",
+          "font_size_pt": 6.0
+        }
+      ],
+      "reference_evidence": [
+        {
+          "source": "berry-crunch.draft.xlsx",
+          "sheet": "Content Sheet - US",
+          "cell": "B26",
+          "column": 2,
+          "label_cell": "A26",
+          "text": "INGREDIENTS: Organic Wholegrain Oat Flakes (79%), Almonds, Pecans, Sunflower Seeds, Vegetable Oils (in varying proportions), Dried Blueberries, Cranberries, Sunflower Seeds, Honey (9%), Coconut Sugar, Crystallized Ginger (cane sugar), Himalayan Pink Salt. Natural Flavoring.",
+          "label": "Ingredient List",
+          "note": "Back-panel ingredient copy overlaps dieline guide lines in the source file, so line breaks/order are reconstructed — please verify word-for-word against the native art file before release.",
+          "note_cell": "C26"
+        }
+      ],
+      "status": "ready",
+      "action": "replace",
+      "required": true,
+      "instruction_ids": [
+        "I02"
+      ],
+      "category": "explicit",
+      "decision": "accept",
+      "note": ""
+    },
+    {
+      "id": "R03",
+      "field": "sweetener",
+      "element": "Ingredient declaration — sweetener",
+      "current": "Honey (1%)",
+      "target": "date syrup",
+      "location": "Back panel · page 1",
+      "reason": "Artwork declares Honey (1%). Content Sheet - US!B26 records Honey (9%) and the workbook status is Draft / In Review. The email gives no replacement percentage.",
+      "source": "Email line 1, column 169 · replacing the honey with date syrup",
+      "evidence": [
+        {
+          "id": "sweetener-c6ae5aa42012",
+          "field": "sweetener",
+          "text": "Honey (1%)",
+          "panel": "Back panel",
+          "page": 1,
+          "bbox": [
+            134.56,
+            648.91,
+            240.05,
+            662.41
+          ],
+          "method": "native_pdf",
+          "source": "berry-crunch.original.pdf",
+          "confidence": 1.0,
+          "verification": "observed",
+          "font_size_pt": 6.0
+        }
+      ],
+      "reference_evidence": [
+        {
+          "source": "berry-crunch.draft.xlsx",
+          "sheet": "Content Sheet - US",
+          "cell": "E15",
+          "column": 5,
+          "label_cell": "D15",
+          "text": "Honey, Coconut Sugar",
+          "label": "Nutritive Sweetener",
+          "note": "Derived from the ingredient list (honey 9%, coconut sugar) — confirm if a different field value is expected here.",
+          "note_cell": "F15"
+        },
+        {
+          "source": "berry-crunch.draft.xlsx",
+          "sheet": "Content Sheet - US",
+          "cell": "B26",
+          "column": 2,
+          "label_cell": "A26",
+          "text": "INGREDIENTS: Organic Wholegrain Oat Flakes (79%), Almonds, Pecans, Sunflower Seeds, Vegetable Oils (in varying proportions), Dried Blueberries, Cranberries, Sunflower Seeds, Honey (9%), Coconut Sugar, Crystallized Ginger (cane sugar), Himalayan Pink Salt. Natural Flavoring.",
+          "label": "Ingredient List",
+          "note": "Back-panel ingredient copy overlaps dieline guide lines in the source file, so line breaks/order are reconstructed — please verify word-for-word against the native art file before release.",
+          "note_cell": "C26"
+        }
+      ],
+      "status": "needs_review",
+      "action": "replace",
+      "required": true,
+      "instruction_ids": [
+        "I03"
+      ],
+      "category": "explicit"
+    },
+    {
+      "id": "R04",
+      "field": "slogan",
+      "element": "Marketing slogan",
+      "current": "Start tapping, swishing & shaking your tail fins!",
+      "target": "Berry good mornings start with a splash of crunch",
+      "location": "Back panel · page 1",
+      "reason": "Explicit change requested in the product-team email. The new slogan must fit the original marketing area and stay clear of adjacent protected artwork.",
+      "source": "Email line 1, column 213 · remove the line \"Start tapping, swishing & shaking your tail fins!\" as marketing is replacing it with new copy “Berry good mornings start with a splash of crunch”",
+      "evidence": [
+        {
+          "id": "slogan-6a38d7f4fb8d",
+          "field": "slogan",
+          "text": "Start tapping, swishing & shaking your tail fins!",
+          "panel": "Back panel",
+          "page": 1,
+          "bbox": [
+            72.08,
+            526.49,
+            218.68,
+            573.15
+          ],
+          "method": "native_pdf",
+          "source": "berry-crunch.original.pdf",
+          "confidence": 1.0,
+          "verification": "observed",
+          "font_size_pt": 13.72
+        }
+      ],
+      "reference_evidence": [
+        {
+          "source": "berry-crunch.draft.xlsx",
+          "sheet": "Content Sheet - US",
+          "cell": "B27",
+          "column": 2,
+          "label_cell": "A27",
+          "text": "Start tapping, swishing & shaking your tail fins!",
+          "label": "Marketing Copy"
+        }
+      ],
+      "status": "ready",
+      "action": "replace",
+      "required": true,
+      "instruction_ids": [
+        "I04"
+      ],
+      "category": "explicit",
+      "dependency_ids": [
+        "I04"
+      ],
+      "dependency_rule": "slogan → slogan_layout",
+      "decision": "accept",
+      "note": ""
+    },
+    {
+      "id": "R05",
+      "field": "barcode",
+      "element": "Barcode and human-readable digits",
+      "current": "120000000036",
+      "target": "",
+      "location": "Back panel · page 1",
+      "reason": "Clear the existing barcode area, including the bars and printed digits. The email says the replacement is pending from GS1. A net-content change affects the GTIN decision. Route the updated GTIN and barcode graphic through GS1 and verify before print release.",
+      "source": "Email line 1, column 385 · barcode is coming from the GS1 team next week, so leave that empty for now",
+      "evidence": [
+        {
+          "id": "barcode-a8c2748434b1",
+          "field": "barcode",
+          "text": "120000000036",
+          "panel": "Back panel",
+          "page": 1,
+          "bbox": [
+            75.98,
+            784.56,
+            175.52,
+            829.77
+          ],
+          "method": "barcode_decode",
+          "source": "berry-crunch.original.pdf",
+          "confidence": 0.99,
+          "verification": "observed",
+          "symbology": "UPC-A",
+          "value": "120000000036",
+          "vector_bar_count": 30
+        }
+      ],
+      "reference_evidence": [
+        {
+          "source": "berry-crunch.draft.xlsx",
+          "sheet": "Content Sheet - US",
+          "cell": "E12",
+          "column": 5,
+          "label_cell": "D12",
+          "text": "1 20000 00003 6",
+          "label": "UPC / Barcode"
+        }
+      ],
+      "status": "ready",
+      "action": "remove",
+      "required": true,
+      "instruction_ids": [
+        "I05"
+      ],
+      "category": "explicit",
+      "dependency_ids": [
+        "I01"
+      ],
+      "rationale_source": "GS1 GTIN Management Standard v1.1, § 2.3",
+      "rationale_source_url": "https://ref.gs1.org/standards/gtin-management/1.1.0/#page=12",
+      "dependency_rule": "net_weight → barcode",
+      "decision": "accept",
+      "note": ""
+    },
+    {
+      "id": "R06",
+      "field": "serving_count",
+      "element": "Servings per container",
+      "current": "8 servings per container",
+      "target": null,
+      "location": "Left panel · page 1",
+      "reason": "A change in package quantity can change servings per container. The old count and serving amount are insufficient grounds for approved revised copy.",
+      "source": "Email line 1, column 37 · from 480 g to 600 g",
+      "evidence": [
+        {
+          "id": "serving_count-4dd1bf28498d",
+          "field": "serving_count",
+          "text": "8 servings per container",
+          "panel": "Left panel",
+          "page": 1,
+          "bbox": [
+            1110.72,
+            510.34,
+            1206.76,
+            519.34
+          ],
+          "method": "native_pdf",
+          "source": "berry-crunch.original.pdf",
+          "confidence": 1.0,
+          "verification": "observed",
+          "font_size_pt": 9.0
+        }
+      ],
+      "reference_evidence": [
+        {
+          "source": "berry-crunch.draft.xlsx",
+          "sheet": "Content Sheet - US",
+          "cell": "B34",
+          "column": 2,
+          "label_cell": "A34",
+          "text": "8",
+          "label": "Number of Servings per Package"
+        }
+      ],
+      "status": "needs_review",
+      "action": "verify",
+      "required": true,
+      "instruction_ids": [
+        "I01"
+      ],
+      "category": "requires_recalculation",
+      "model_candidate": false,
+      "rationale_source": "21 CFR § 101.9(b)–(d)",
+      "rationale_source_url": "https://www.ecfr.gov/current/title-21/chapter-I/subchapter-B/part-101/subpart-A/section-101.9",
+      "dependency_rule": "net_weight → serving_count"
+    },
+    {
+      "id": "R07",
+      "field": "serving_size",
+      "element": "Serving size",
+      "current": "Serving size 85",
+      "target": null,
+      "location": "Left panel · page 1",
+      "reason": "Confirm the serving amount with the approved Nutrition Facts. A package-size change alone does not establish a new serving size. The spreadsheet also flags the serving-size value as unclear.",
+      "source": "Email line 1, column 37 · from 480 g to 600 g",
+      "evidence": [
+        {
+          "id": "serving_size-548d7b333b47",
+          "field": "serving_size",
+          "text": "Serving size 85",
+          "panel": "Left panel",
+          "page": 1,
+          "bbox": [
+            1110.72,
+            520.66,
+            1242.76,
+            530.66
+          ],
+          "method": "native_pdf",
+          "source": "berry-crunch.original.pdf",
+          "confidence": 1.0,
+          "verification": "observed",
+          "font_size_pt": 10.0
+        }
+      ],
+      "reference_evidence": [
+        {
+          "source": "berry-crunch.draft.xlsx",
+          "sheet": "Content Sheet - US",
+          "cell": "B36",
+          "column": 2,
+          "label_cell": "A36",
+          "text": "Not clearly legible in extracted artwork text",
+          "label": "Serving Size",
+          "note": "The panel states \"8 servings per container\" and a serving-size line, but the gram/volume amount did not extract cleanly from the dieline — confirm directly from the art file.",
+          "note_cell": "C36"
+        }
+      ],
+      "status": "needs_review",
+      "action": "verify",
+      "required": true,
+      "instruction_ids": [
+        "I01"
+      ],
+      "category": "human_approval",
+      "model_candidate": false,
+      "rationale_source": "21 CFR § 101.9(b)–(d)",
+      "rationale_source_url": "https://www.ecfr.gov/current/title-21/chapter-I/subchapter-B/part-101/subpart-A/section-101.9",
+      "dependency_rule": "net_weight → serving_size"
+    },
+    {
+      "id": "R08",
+      "field": "ingredients",
+      "element": "Full ingredient declaration",
+      "current": "INGREDIENTS: Organic Wholegrain Oat Flakes (79%), Almonds, Pecans, Walnuts, Flax Seeds, Vegetable Oil (Rapeseed and Sunflower in varying proportions), Dried Strawberries, Blueberries, Cranberries, Pumpkin Seeds, Sunflower Seeds, Honey (1%), Coconut Sugar, Crystallized Ginger (cane sugar), Himalayan Pink Salt. Natural Flavoring.",
+      "target": null,
+      "location": "Back panel · page 1",
+      "reason": "Ingredient substitutions can change ingredient order and quantitative wording. The original ingredient paragraph only establishes the baseline. The artwork and Content Sheet - US!B26 list different ingredients. The artwork alone lists Walnuts, Flax Seeds, Dried Strawberries, Blueberries, Pumpkin Seeds. The workbook alone lists Dried Blueberries. The workbook repeats Sunflower Seeds.",
+      "source": "Email line 1, column 123 · the oil is now sunflower oil only | Email line 1, column 169 · replacing the honey with date syrup",
+      "evidence": [
+        {
+          "id": "ingredients-1683c2087246",
+          "field": "ingredients",
+          "text": "INGREDIENTS: Organic Wholegrain Oat Flakes (79%), Almonds, Pecans, Walnuts, Flax Seeds, Vegetable Oil (Rapeseed and Sunflower in varying proportions), Dried Strawberries, Blueberries, Cranberries, Pumpkin Seeds, Sunflower Seeds, Honey (1%), Coconut Sugar, Crystallized Ginger (cane sugar), Himalayan Pink Salt. Natural Flavoring.",
+          "panel": "Back panel",
+          "page": 1,
+          "bbox": [
+            134.56,
+            596.41,
+            244.58,
+            677.41
+          ],
+          "method": "native_pdf",
+          "source": "berry-crunch.original.pdf",
+          "confidence": 1.0,
+          "verification": "observed",
+          "font_size_pt": 6.0
+        }
+      ],
+      "reference_evidence": [
+        {
+          "source": "berry-crunch.draft.xlsx",
+          "sheet": "Content Sheet - US",
+          "cell": "B26",
+          "column": 2,
+          "label_cell": "A26",
+          "text": "INGREDIENTS: Organic Wholegrain Oat Flakes (79%), Almonds, Pecans, Sunflower Seeds, Vegetable Oils (in varying proportions), Dried Blueberries, Cranberries, Sunflower Seeds, Honey (9%), Coconut Sugar, Crystallized Ginger (cane sugar), Himalayan Pink Salt. Natural Flavoring.",
+          "label": "Ingredient List",
+          "note": "Back-panel ingredient copy overlaps dieline guide lines in the source file, so line breaks/order are reconstructed — please verify word-for-word against the native art file before release.",
+          "note_cell": "C26"
+        }
+      ],
+      "status": "needs_review",
+      "action": "verify",
+      "required": true,
+      "instruction_ids": [
+        "I02",
+        "I03"
+      ],
+      "category": "human_approval",
+      "model_candidate": false,
+      "dependency_rule": "oil/sweetener/ingredients → ingredients"
+    },
+    {
+      "id": "R09",
+      "field": "nutrition",
+      "element": "Nutrition Facts",
+      "current": "Nutrition Facts 8 servings per container Serving size 85 Amount per serving Calories 166 % Daily Value* Total Fat 15g 2.2% Saturated Fat 5g 8% Trans Fat 8g Cholesterol 45mg 26% Sodium 23mg 12% Total Carbohydrate 66g 18% Dietary Fiber 3g 5% Total Sugars 18g Incl. 0g Added Sugars 0% Protein 34g Vitamin D 89mcg 12% Calcium 206mg 48% Iron 5mg 20% Potassium 23mg 11% * The % Daily Value (DV) tells you how much a nutrient in a serving of food contributes to a daily diet. 2,000 calories a day is used for general nutrition advice.",
+      "target": null,
+      "location": "Left panel · page 1",
+      "reason": "The formulation changes may affect the declaration, including fats and sugars. Use the revised recipe's approved Nutrition Facts and serving basis. The artwork lists Total Carbohydrate 66g and Content Sheet - US!B53 records 15g. The artwork lists Sodium 23mg and Content Sheet - US!B52 records 25mg. The draft cells share their value column with Content Sheet - US!B46 (250g). Confirm the serving bases before comparing the values.",
+      "source": "Email line 1, column 123 · the oil is now sunflower oil only | Email line 1, column 169 · replacing the honey with date syrup",
+      "evidence": [
+        {
+          "id": "nutrition-d35ca0bc9482",
+          "field": "nutrition",
+          "text": "Nutrition Facts 8 servings per container Serving size 85 Amount per serving Calories 166 % Daily Value* Total Fat 15g 2.2% Saturated Fat 5g 8% Trans Fat 8g Cholesterol 45mg 26% Sodium 23mg 12% Total Carbohydrate 66g 18% Dietary Fiber 3g 5% Total Sugars 18g Incl. 0g Added Sugars 0% Protein 34g Vitamin D 89mcg 12% Calcium 206mg 48% Iron 5mg 20% Potassium 23mg 11% * The % Daily Value (DV) tells you how much a nutrient in a serving of food contributes to a daily diet. 2,000 calories a day is used for general nutrition advice.",
+          "panel": "Left panel",
+          "page": 1,
+          "bbox": [
+            1110.72,
+            492.18,
+            1242.77,
+            770.25
+          ],
+          "method": "native_pdf",
+          "source": "berry-crunch.original.pdf",
+          "confidence": 1.0,
+          "verification": "observed",
+          "font_size_pt": 6.0
+        }
+      ],
+      "reference_evidence": [
+        {
+          "source": "berry-crunch.draft.xlsx",
+          "sheet": "Content Sheet - US",
+          "cell": "B46",
+          "text": "250g",
+          "label": "Nutrition formula scenario header",
+          "row": 46,
+          "column": 2
+        },
+        {
+          "source": "berry-crunch.draft.xlsx",
+          "sheet": "Content Sheet - US",
+          "cell": "D46",
+          "text": "480g",
+          "label": "Nutrition formula scenario header",
+          "row": 46,
+          "column": 4
+        },
+        {
+          "source": "berry-crunch.draft.xlsx",
+          "sheet": "Content Sheet - US",
+          "cell": "F46",
+          "text": "1000g",
+          "label": "Nutrition formula scenario header",
+          "row": 46,
+          "column": 6
+        },
+        {
+          "source": "berry-crunch.draft.xlsx",
+          "sheet": "Content Sheet - US",
+          "cell": "B56",
+          "column": 2,
+          "label_cell": "A56",
+          "text": "0g",
+          "label": "Incl. Added Sugars"
+        },
+        {
+          "source": "berry-crunch.draft.xlsx",
+          "sheet": "Content Sheet - US",
+          "cell": "B53",
+          "column": 2,
+          "label_cell": "A53",
+          "text": "15g",
+          "label": "Total Carbohydrate"
+        },
+        {
+          "source": "berry-crunch.draft.xlsx",
+          "sheet": "Content Sheet - US",
+          "cell": "B52",
+          "column": 2,
+          "label_cell": "A52",
+          "text": "25mg",
+          "label": "Sodium"
+        }
+      ],
+      "status": "needs_review",
+      "action": "verify",
+      "required": true,
+      "instruction_ids": [
+        "I02",
+        "I03"
+      ],
+      "category": "requires_recalculation",
+      "model_candidate": false,
+      "rationale_source": "21 CFR § 101.9(b)–(d)",
+      "rationale_source_url": "https://www.ecfr.gov/current/title-21/chapter-I/subchapter-B/part-101/subpart-A/section-101.9",
+      "dependency_rule": "oil/sweetener/ingredients → nutrition"
+    },
+    {
+      "id": "R10",
+      "field": "claims",
+      "element": "Recipe-related claims",
+      "current": "HIGH-GRAIN / Suitable for Vegans / OVEN BAKED / NO ADDED SUGAR / GMO FREE / certified organic / GMO free / suitable for vegetarians / no artificial additives / 0g Added Sugars",
+      "target": null,
+      "location": "Front upper flap · page 1, Back panel · page 1, Back upper flap · page 1, Left panel · page 1",
+      "reason": "Review any recipe-linked claims against the new formulation and approved evidence. The artwork shows a No Added Sugar claim. Check the claim and added-sugars declaration against the new formulation.",
+      "source": "Email line 1, column 123 · the oil is now sunflower oil only | Email line 1, column 169 · replacing the honey with date syrup",
+      "evidence": [
+        {
+          "id": "claims-cd05489b13e3",
+          "field": "claims",
+          "text": "HIGH-GRAIN",
+          "panel": "Front upper flap",
+          "page": 1,
+          "bbox": [
+            900.23,
+            186.84,
+            1050.2,
+            203.82
+          ],
+          "method": "native_pdf",
+          "source": "berry-crunch.original.pdf",
+          "confidence": 1.0,
+          "verification": "observed",
+          "font_size_pt": 16.98
+        },
+        {
+          "id": "claims-61700d187eae",
+          "field": "claims",
+          "text": "Suitable for Vegans",
+          "panel": "Back panel",
+          "page": 1,
+          "bbox": [
+            205.34,
+            731.41,
+            260.73,
+            737.41
+          ],
+          "method": "native_pdf",
+          "source": "berry-crunch.original.pdf",
+          "confidence": 1.0,
+          "verification": "observed",
+          "font_size_pt": 6.0
+        },
+        {
+          "id": "claims-af8f3a334098",
+          "field": "claims",
+          "text": "OVEN BAKED",
+          "panel": "Back upper flap",
+          "page": 1,
+          "bbox": [
+            272.79,
+            245.22,
+            303.82,
+            267.32
+          ],
+          "method": "native_pdf",
+          "source": "berry-crunch.original.pdf",
+          "confidence": 1.0,
+          "verification": "observed",
+          "font_size_pt": 9.4
+        },
+        {
+          "id": "claims-bfa3c396c7ad",
+          "field": "claims",
+          "text": "NO ADDED SUGAR",
+          "panel": "Back upper flap",
+          "page": 1,
+          "bbox": [
+            188.65,
+            216.99,
+            225.5,
+            256.53
+          ],
+          "method": "native_pdf",
+          "source": "berry-crunch.original.pdf",
+          "confidence": 1.0,
+          "verification": "observed",
+          "font_size_pt": 9.4
+        },
+        {
+          "id": "claims-f5946a3016f1",
+          "field": "claims",
+          "text": "GMO FREE",
+          "panel": "Back panel",
+          "page": 1,
+          "bbox": [
+            226.28,
+            310.27,
+            256.44,
+            340.71
+          ],
+          "method": "native_pdf",
+          "source": "berry-crunch.original.pdf",
+          "confidence": 1.0,
+          "verification": "observed",
+          "font_size_pt": 9.4
+        },
+        {
+          "id": "claims-fcc37e547768",
+          "field": "claims",
+          "text": "certified organic",
+          "panel": "Back panel",
+          "page": 1,
+          "bbox": [
+            141.98,
+            754.39,
+            193.24,
+            760.19
+          ],
+          "method": "native_pdf",
+          "source": "berry-crunch.original.pdf",
+          "confidence": 1.0,
+          "verification": "observed",
+          "font_size_pt": 5.8
+        },
+        {
+          "id": "claims-59083436a3c3",
+          "field": "claims",
+          "text": "GMO free",
+          "panel": "Back panel",
+          "page": 1,
+          "bbox": [
+            78.52,
+            761.89,
+            107.57,
+            767.69
+          ],
+          "method": "native_pdf",
+          "source": "berry-crunch.original.pdf",
+          "confidence": 1.0,
+          "verification": "observed",
+          "font_size_pt": 5.8
+        },
+        {
+          "id": "claims-17e59fc6bb04",
+          "field": "claims",
+          "text": "suitable for vegetarians",
+          "panel": "Back panel",
+          "page": 1,
+          "bbox": [
+            111.5,
+            761.89,
+            184.79,
+            767.69
+          ],
+          "method": "native_pdf",
+          "source": "berry-crunch.original.pdf",
+          "confidence": 1.0,
+          "verification": "observed",
+          "font_size_pt": 5.8
+        },
+        {
+          "id": "claims-d5a5ac03040d",
+          "field": "claims",
+          "text": "no artificial additives",
+          "panel": "Back panel",
+          "page": 1,
+          "bbox": [
+            93.88,
+            769.39,
+            158.42,
+            775.19
+          ],
+          "method": "native_pdf",
+          "source": "berry-crunch.original.pdf",
+          "confidence": 1.0,
+          "verification": "observed",
+          "font_size_pt": 5.8
+        },
+        {
+          "id": "claims-3bbd59363e76",
+          "field": "claims",
+          "text": "0g Added Sugars",
+          "panel": "Left panel",
+          "page": 1,
+          "bbox": [
+            1137.62,
+            665.12,
+            1198.99,
+            673.12
+          ],
+          "method": "native_pdf",
+          "source": "berry-crunch.original.pdf",
+          "confidence": 1.0,
+          "verification": "observed",
+          "font_size_pt": 8.0
+        }
+      ],
+      "reference_evidence": [
+        {
+          "source": "berry-crunch.draft.xlsx",
+          "sheet": "Content Sheet - US",
+          "cell": "B29",
+          "column": 2,
+          "label_cell": "A29",
+          "text": "USDA Organic; Certified Vegan (vegan.org); No Added Sugar; Oven Baked; GMO Free; How2Recycle / recyclable paperboard mark",
+          "label": "Front/Back Panel Claims & Certifications",
+          "note": "Added for completeness — not a field in the FR reference sheet.",
+          "note_cell": "C29"
+        },
+        {
+          "source": "berry-crunch.draft.xlsx",
+          "sheet": "Content Sheet - US",
+          "cell": "B56",
+          "column": 2,
+          "label_cell": "A56",
+          "text": "0g",
+          "label": "Incl. Added Sugars"
+        }
+      ],
+      "status": "needs_review",
+      "action": "verify",
+      "required": true,
+      "instruction_ids": [
+        "I02",
+        "I03"
+      ],
+      "category": "human_approval",
+      "model_candidate": false,
+      "rationale_source": "21 CFR § 101.60(c)(2)",
+      "rationale_source_url": "https://www.ecfr.gov/current/title-21/chapter-I/subchapter-B/part-101/subpart-D/section-101.60#p-101.60(c)(2)",
+      "dependency_rule": "oil/sweetener/ingredients → claims"
+    },
+    {
+      "id": "R11",
+      "field": "allergens",
+      "element": "Allergen statement",
+      "current": "ALLERGEN INFORMATION: May Contain Almonds, May Contain Brazil Nuts, May Contain Pecan Nuts, May Contain Walnuts or Cereals Containing Gluten, May Contain Nuts, Oats.",
+      "target": null,
+      "location": "Back panel · page 1",
+      "reason": "Confirm the ingredients, processing and supplier documentation before changing any existing allergen or advisory copy.",
+      "source": "Email line 1, column 123 · the oil is now sunflower oil only | Email line 1, column 169 · replacing the honey with date syrup",
+      "evidence": [
+        {
+          "id": "allergens-557cc36db78c",
+          "field": "allergens",
+          "text": "ALLERGEN INFORMATION: May Contain Almonds, May Contain Brazil Nuts, May Contain Pecan Nuts, May Contain Walnuts or Cereals Containing Gluten, May Contain Nuts, Oats.",
+          "panel": "Back panel",
+          "page": 1,
+          "bbox": [
+            134.56,
+            686.41,
+            266.19,
+            722.41
+          ],
+          "method": "native_pdf",
+          "source": "berry-crunch.original.pdf",
+          "confidence": 1.0,
+          "verification": "observed",
+          "font_size_pt": 6.0
+        }
+      ],
+      "reference_evidence": [
+        {
+          "source": "berry-crunch.draft.xlsx",
+          "sheet": "Content Sheet - US",
+          "cell": "B24",
+          "column": 2,
+          "label_cell": "A24",
+          "text": "ALLERGEN INFORMATION:\nMay Contain Almonds, May Contain Brazil Nuts, May Contain Pecan Nuts, May Contain Walnuts or Cereals Containing Gluten, May Contain Nuts, Oats.",
+          "label": "Allergen Information",
+          "note": "Transcribed as printed. Note almonds/pecans appear in the ingredient list itself but are phrased as \"May Contain\" in the allergen box — verify this is intentional advisory language vs. a labeling error.",
+          "note_cell": "C24"
+        }
+      ],
+      "status": "needs_review",
+      "action": "verify",
+      "required": false,
+      "instruction_ids": [
+        "I02",
+        "I03"
+      ],
+      "category": "conditional",
+      "model_candidate": false,
+      "dependency_rule": "oil/sweetener/ingredients → allergens"
+    }
+  ],
+  "protected": [
+    {
+      "id": "product_name-dc75a7fcc500",
+      "field": "product_name",
+      "text": "BERRY CRUNCH",
+      "panel": "Front panel",
+      "page": 1,
+      "bbox": [
+        875.0,
+        809.62,
+        1009.99,
+        828.29
+      ],
+      "method": "native_pdf",
+      "source": "berry-crunch.original.pdf",
+      "confidence": 1.0,
+      "verification": "observed",
+      "font_size_pt": 18.68
+    },
+    {
+      "id": "manufacturer-0c48281fa5d0",
+      "field": "manufacturer",
+      "text": "PRODUCED BY DANCING FISH GRANOLA CO.",
+      "panel": "Back panel",
+      "page": 1,
+      "bbox": [
+        325.21,
+        817.45,
+        418.56,
+        830.81
+      ],
+      "method": "native_pdf",
+      "source": "berry-crunch.original.pdf",
+      "confidence": 1.0,
+      "verification": "observed",
+      "font_size_pt": 6.07
+    },
+    {
+      "id": "packaging_credit-4674370652ab",
+      "field": "packaging_credit",
+      "text": "PACKAGING POWERED BY",
+      "panel": "Left panel",
+      "page": 1,
+      "bbox": [
+        1098.77,
+        819.71,
+        1185.69,
+        825.43
+      ],
+      "method": "native_pdf",
+      "source": "berry-crunch.original.pdf",
+      "confidence": 1.0,
+      "verification": "observed",
+      "font_size_pt": 5.71
+    },
+    {
+      "id": "product_name-959a034f7dbe",
+      "field": "product_name",
+      "text": "BERRY CRUNCH",
+      "panel": "Back panel",
+      "page": 1,
+      "bbox": [
+        86.01,
+        499.72,
+        194.0,
+        514.66
+      ],
+      "method": "native_pdf",
+      "source": "berry-crunch.original.pdf",
+      "confidence": 1.0,
+      "verification": "observed",
+      "font_size_pt": 14.94
+    },
+    {
+      "id": "storage-ab0c175bdc1c",
+      "field": "storage",
+      "text": "Store in a cool, dry place. Once opened, keep packaging closed and eat within a month or by date shown, for best before, see base of pack.",
+      "panel": "Back panel",
+      "page": 1,
+      "bbox": [
+        180.33,
+        802.46,
+        296.97,
+        830.76
+      ],
+      "method": "native_pdf",
+      "source": "berry-crunch.original.pdf",
+      "confidence": 1.0,
+      "verification": "observed",
+      "font_size_pt": 5.8
+    },
+    {
+      "id": "logo-1bb10bc84b99",
+      "field": "logo",
+      "text": "Dancing Fish logo",
+      "panel": "Back panel",
+      "page": 1,
+      "bbox": [
+        89.0,
+        408.0,
+        190.0,
+        489.0
+      ],
+      "method": "reviewed_visual",
+      "source": "berry-crunch.original.pdf",
+      "confidence": 0.95,
+      "verification": "observed"
+    },
+    {
+      "id": "logo-db290d94bdf0",
+      "field": "logo",
+      "text": "Dancing Fish logo",
+      "panel": "Front upper flap",
+      "page": 1,
+      "bbox": [
+        769.0,
+        226.0,
+        963.0,
+        382.0
+      ],
+      "method": "reviewed_visual",
+      "source": "berry-crunch.original.pdf",
+      "confidence": 0.95,
+      "verification": "observed"
+    },
+    {
+      "id": "logo-7119cee2ef73",
+      "field": "logo",
+      "text": "Dancing Fish manufacturer mark",
+      "panel": "Back panel",
+      "page": 1,
+      "bbox": [
+        351.0,
+        766.0,
+        395.0,
+        813.0
+      ],
+      "method": "reviewed_visual",
+      "source": "berry-crunch.original.pdf",
+      "confidence": 0.95,
+      "verification": "observed"
+    },
+    {
+      "id": "certification-b25fdc66d46c",
+      "field": "certification",
+      "text": "USDA Organic seal",
+      "panel": "Back panel",
+      "page": 1,
+      "bbox": [
+        268.0,
+        739.0,
+        335.0,
+        807.0
+      ],
+      "method": "reviewed_visual",
+      "source": "berry-crunch.original.pdf",
+      "confidence": 0.95,
+      "verification": "observed"
+    },
+    {
+      "id": "certification-4631a8662934",
+      "field": "certification",
+      "text": "Certified Vegan seal",
+      "panel": "Front upper flap",
+      "page": 1,
+      "bbox": [
+        977.0,
+        313.0,
+        1050.0,
+        385.0
+      ],
+      "method": "reviewed_visual",
+      "source": "berry-crunch.original.pdf",
+      "confidence": 0.95,
+      "verification": "observed"
+    },
+    {
+      "id": "certification-3b934f87ca4d",
+      "field": "certification",
+      "text": "Paperboard packaging recyclable mark",
+      "panel": "Left panel",
+      "page": 1,
+      "bbox": [
+        1150.0,
+        420.0,
+        1199.0,
+        469.0
+      ],
+      "method": "reviewed_visual",
+      "source": "berry-crunch.original.pdf",
+      "confidence": 0.95,
+      "verification": "observed"
+    }
+  ],
+  "questions": [
+    {
+      "id": "Q01",
+      "field": "sweetener",
+      "question": "What is the approved ingredient wording for date syrup, including a percentage if one is required?",
+      "text": "What is the approved ingredient wording for date syrup, including a percentage if one is required?",
+      "reason": "Artwork declares Honey (1%). Content Sheet - US!B26 records Honey (9%) and the workbook status is Draft / In Review. The email gives no replacement percentage.",
+      "row_ids": [
+        "R03"
+      ],
+      "required": true,
+      "evidence": [
+        {
+          "id": "sweetener-c6ae5aa42012",
+          "field": "sweetener",
+          "text": "Honey (1%)",
+          "panel": "Back panel",
+          "page": 1,
+          "bbox": [
+            134.56,
+            648.91,
+            240.05,
+            662.41
+          ],
+          "method": "native_pdf",
+          "source": "berry-crunch.original.pdf",
+          "confidence": 1.0,
+          "verification": "observed",
+          "font_size_pt": 6.0
+        }
+      ],
+      "reference_evidence": [
+        {
+          "source": "berry-crunch.draft.xlsx",
+          "sheet": "Content Sheet - US",
+          "cell": "E15",
+          "column": 5,
+          "label_cell": "D15",
+          "text": "Honey, Coconut Sugar",
+          "label": "Nutritive Sweetener",
+          "note": "Derived from the ingredient list (honey 9%, coconut sugar) — confirm if a different field value is expected here.",
+          "note_cell": "F15"
+        },
+        {
+          "source": "berry-crunch.draft.xlsx",
+          "sheet": "Content Sheet - US",
+          "cell": "B26",
+          "column": 2,
+          "label_cell": "A26",
+          "text": "INGREDIENTS: Organic Wholegrain Oat Flakes (79%), Almonds, Pecans, Sunflower Seeds, Vegetable Oils (in varying proportions), Dried Blueberries, Cranberries, Sunflower Seeds, Honey (9%), Coconut Sugar, Crystallized Ginger (cane sugar), Himalayan Pink Salt. Natural Flavoring.",
+          "label": "Ingredient List",
+          "note": "Back-panel ingredient copy overlaps dieline guide lines in the source file, so line breaks/order are reconstructed — please verify word-for-word against the native art file before release.",
+          "note_cell": "C26"
+        }
+      ],
+      "answer": null
+    },
+    {
+      "id": "Q02",
+      "field": "serving_count",
+      "question": "What is the approved number of servings per container for the new pack?",
+      "text": "What is the approved number of servings per container for the new pack?",
+      "reason": "A change in package quantity can change servings per container. The old count and serving amount are insufficient grounds for approved revised copy.",
+      "row_ids": [
+        "R06"
+      ],
+      "required": true,
+      "evidence": [
+        {
+          "id": "serving_count-4dd1bf28498d",
+          "field": "serving_count",
+          "text": "8 servings per container",
+          "panel": "Left panel",
+          "page": 1,
+          "bbox": [
+            1110.72,
+            510.34,
+            1206.76,
+            519.34
+          ],
+          "method": "native_pdf",
+          "source": "berry-crunch.original.pdf",
+          "confidence": 1.0,
+          "verification": "observed",
+          "font_size_pt": 9.0
+        }
+      ],
+      "reference_evidence": [
+        {
+          "source": "berry-crunch.draft.xlsx",
+          "sheet": "Content Sheet - US",
+          "cell": "B34",
+          "column": 2,
+          "label_cell": "A34",
+          "text": "8",
+          "label": "Number of Servings per Package"
+        }
+      ],
+      "answer": null,
+      "dependency_rule": "net_weight → serving_count",
+      "source": "21 CFR § 101.9(b)–(d)",
+      "source_url": "https://www.ecfr.gov/current/title-21/chapter-I/subchapter-B/part-101/subpart-A/section-101.9"
+    },
+    {
+      "id": "Q03",
+      "field": "serving_size",
+      "question": "What is the approved serving size, including the household measure and grams where applicable?",
+      "text": "What is the approved serving size, including the household measure and grams where applicable?",
+      "reason": "Confirm the serving amount with the approved Nutrition Facts. A package-size change alone does not establish a new serving size. The spreadsheet also flags the serving-size value as unclear.",
+      "row_ids": [
+        "R07"
+      ],
+      "required": true,
+      "evidence": [
+        {
+          "id": "serving_size-548d7b333b47",
+          "field": "serving_size",
+          "text": "Serving size 85",
+          "panel": "Left panel",
+          "page": 1,
+          "bbox": [
+            1110.72,
+            520.66,
+            1242.76,
+            530.66
+          ],
+          "method": "native_pdf",
+          "source": "berry-crunch.original.pdf",
+          "confidence": 1.0,
+          "verification": "observed",
+          "font_size_pt": 10.0
+        }
+      ],
+      "reference_evidence": [
+        {
+          "source": "berry-crunch.draft.xlsx",
+          "sheet": "Content Sheet - US",
+          "cell": "B36",
+          "column": 2,
+          "label_cell": "A36",
+          "text": "Not clearly legible in extracted artwork text",
+          "label": "Serving Size",
+          "note": "The panel states \"8 servings per container\" and a serving-size line, but the gram/volume amount did not extract cleanly from the dieline — confirm directly from the art file.",
+          "note_cell": "C36"
+        }
+      ],
+      "answer": null,
+      "dependency_rule": "net_weight → serving_size",
+      "source": "21 CFR § 101.9(b)–(d)",
+      "source_url": "https://www.ecfr.gov/current/title-21/chapter-I/subchapter-B/part-101/subpart-A/section-101.9"
+    },
+    {
+      "id": "Q04",
+      "field": "barcode",
+      "question": "What is the GS1-approved GTIN and barcode artwork for this pack size?",
+      "text": "What is the GS1-approved GTIN and barcode artwork for this pack size?",
+      "reason": "A net-content change affects the GTIN decision. Route the updated GTIN and barcode graphic through GS1 and verify before print release.",
+      "row_ids": [],
+      "required": false,
+      "evidence": [
+        {
+          "id": "barcode-a8c2748434b1",
+          "field": "barcode",
+          "text": "120000000036",
+          "panel": "Back panel",
+          "page": 1,
+          "bbox": [
+            75.98,
+            784.56,
+            175.52,
+            829.77
+          ],
+          "method": "barcode_decode",
+          "source": "berry-crunch.original.pdf",
+          "confidence": 0.99,
+          "verification": "observed",
+          "symbology": "UPC-A",
+          "value": "120000000036",
+          "vector_bar_count": 30
+        }
+      ],
+      "reference_evidence": [
+        {
+          "source": "berry-crunch.draft.xlsx",
+          "sheet": "Content Sheet - US",
+          "cell": "E12",
+          "column": 5,
+          "label_cell": "D12",
+          "text": "1 20000 00003 6",
+          "label": "UPC / Barcode"
+        }
+      ],
+      "answer": null,
+      "dependency_rule": "net_weight → barcode",
+      "source": "GS1 GTIN Management Standard v1.1, § 2.3",
+      "source_url": "https://ref.gs1.org/standards/gtin-management/1.1.0/#page=12"
+    },
+    {
+      "id": "Q05",
+      "field": "ingredients",
+      "question": "What is the approved full ingredient declaration, including date-syrup wording and any applicable percentage?",
+      "text": "What is the approved full ingredient declaration, including date-syrup wording and any applicable percentage?",
+      "reason": "Ingredient substitutions can change ingredient order and quantitative wording. The original ingredient paragraph only establishes the baseline. The artwork and Content Sheet - US!B26 list different ingredients. The artwork alone lists Walnuts, Flax Seeds, Dried Strawberries, Blueberries, Pumpkin Seeds. The workbook alone lists Dried Blueberries. The workbook repeats Sunflower Seeds.",
+      "row_ids": [
+        "R08"
+      ],
+      "required": true,
+      "evidence": [
+        {
+          "id": "ingredients-1683c2087246",
+          "field": "ingredients",
+          "text": "INGREDIENTS: Organic Wholegrain Oat Flakes (79%), Almonds, Pecans, Walnuts, Flax Seeds, Vegetable Oil (Rapeseed and Sunflower in varying proportions), Dried Strawberries, Blueberries, Cranberries, Pumpkin Seeds, Sunflower Seeds, Honey (1%), Coconut Sugar, Crystallized Ginger (cane sugar), Himalayan Pink Salt. Natural Flavoring.",
+          "panel": "Back panel",
+          "page": 1,
+          "bbox": [
+            134.56,
+            596.41,
+            244.58,
+            677.41
+          ],
+          "method": "native_pdf",
+          "source": "berry-crunch.original.pdf",
+          "confidence": 1.0,
+          "verification": "observed",
+          "font_size_pt": 6.0
+        }
+      ],
+      "reference_evidence": [
+        {
+          "source": "berry-crunch.draft.xlsx",
+          "sheet": "Content Sheet - US",
+          "cell": "B26",
+          "column": 2,
+          "label_cell": "A26",
+          "text": "INGREDIENTS: Organic Wholegrain Oat Flakes (79%), Almonds, Pecans, Sunflower Seeds, Vegetable Oils (in varying proportions), Dried Blueberries, Cranberries, Sunflower Seeds, Honey (9%), Coconut Sugar, Crystallized Ginger (cane sugar), Himalayan Pink Salt. Natural Flavoring.",
+          "label": "Ingredient List",
+          "note": "Back-panel ingredient copy overlaps dieline guide lines in the source file, so line breaks/order are reconstructed — please verify word-for-word against the native art file before release.",
+          "note_cell": "C26"
+        }
+      ],
+      "answer": null,
+      "dependency_rule": "oil/sweetener/ingredients → ingredients"
+    },
+    {
+      "id": "Q06",
+      "field": "nutrition",
+      "question": "What is the approved revised Nutrition Facts declaration for this formulation?",
+      "text": "What is the approved revised Nutrition Facts declaration for this formulation?",
+      "reason": "The formulation changes may affect the declaration, including fats and sugars. Use the revised recipe's approved Nutrition Facts and serving basis. The artwork lists Total Carbohydrate 66g and Content Sheet - US!B53 records 15g. The artwork lists Sodium 23mg and Content Sheet - US!B52 records 25mg. The draft cells share their value column with Content Sheet - US!B46 (250g). Confirm the serving bases before comparing the values.",
+      "row_ids": [
+        "R09"
+      ],
+      "required": true,
+      "evidence": [
+        {
+          "id": "nutrition-d35ca0bc9482",
+          "field": "nutrition",
+          "text": "Nutrition Facts 8 servings per container Serving size 85 Amount per serving Calories 166 % Daily Value* Total Fat 15g 2.2% Saturated Fat 5g 8% Trans Fat 8g Cholesterol 45mg 26% Sodium 23mg 12% Total Carbohydrate 66g 18% Dietary Fiber 3g 5% Total Sugars 18g Incl. 0g Added Sugars 0% Protein 34g Vitamin D 89mcg 12% Calcium 206mg 48% Iron 5mg 20% Potassium 23mg 11% * The % Daily Value (DV) tells you how much a nutrient in a serving of food contributes to a daily diet. 2,000 calories a day is used for general nutrition advice.",
+          "panel": "Left panel",
+          "page": 1,
+          "bbox": [
+            1110.72,
+            492.18,
+            1242.77,
+            770.25
+          ],
+          "method": "native_pdf",
+          "source": "berry-crunch.original.pdf",
+          "confidence": 1.0,
+          "verification": "observed",
+          "font_size_pt": 6.0
+        }
+      ],
+      "reference_evidence": [
+        {
+          "source": "berry-crunch.draft.xlsx",
+          "sheet": "Content Sheet - US",
+          "cell": "B46",
+          "text": "250g",
+          "label": "Nutrition formula scenario header",
+          "row": 46,
+          "column": 2
+        },
+        {
+          "source": "berry-crunch.draft.xlsx",
+          "sheet": "Content Sheet - US",
+          "cell": "D46",
+          "text": "480g",
+          "label": "Nutrition formula scenario header",
+          "row": 46,
+          "column": 4
+        },
+        {
+          "source": "berry-crunch.draft.xlsx",
+          "sheet": "Content Sheet - US",
+          "cell": "F46",
+          "text": "1000g",
+          "label": "Nutrition formula scenario header",
+          "row": 46,
+          "column": 6
+        },
+        {
+          "source": "berry-crunch.draft.xlsx",
+          "sheet": "Content Sheet - US",
+          "cell": "B56",
+          "column": 2,
+          "label_cell": "A56",
+          "text": "0g",
+          "label": "Incl. Added Sugars"
+        },
+        {
+          "source": "berry-crunch.draft.xlsx",
+          "sheet": "Content Sheet - US",
+          "cell": "B53",
+          "column": 2,
+          "label_cell": "A53",
+          "text": "15g",
+          "label": "Total Carbohydrate"
+        },
+        {
+          "source": "berry-crunch.draft.xlsx",
+          "sheet": "Content Sheet - US",
+          "cell": "B52",
+          "column": 2,
+          "label_cell": "A52",
+          "text": "25mg",
+          "label": "Sodium"
+        }
+      ],
+      "answer": null,
+      "dependency_rule": "oil/sweetener/ingredients → nutrition",
+      "source": "21 CFR § 101.9(b)–(d)",
+      "source_url": "https://www.ecfr.gov/current/title-21/chapter-I/subchapter-B/part-101/subpart-A/section-101.9"
+    },
+    {
+      "id": "Q07",
+      "field": "claims",
+      "question": "Which existing recipe-related claims are approved for the new formulation?",
+      "text": "Which existing recipe-related claims are approved for the new formulation?",
+      "reason": "Review any recipe-linked claims against the new formulation and approved evidence. The artwork shows a No Added Sugar claim. Check the claim and added-sugars declaration against the new formulation.",
+      "row_ids": [
+        "R10"
+      ],
+      "required": true,
+      "evidence": [
+        {
+          "id": "claims-cd05489b13e3",
+          "field": "claims",
+          "text": "HIGH-GRAIN",
+          "panel": "Front upper flap",
+          "page": 1,
+          "bbox": [
+            900.23,
+            186.84,
+            1050.2,
+            203.82
+          ],
+          "method": "native_pdf",
+          "source": "berry-crunch.original.pdf",
+          "confidence": 1.0,
+          "verification": "observed",
+          "font_size_pt": 16.98
+        },
+        {
+          "id": "claims-61700d187eae",
+          "field": "claims",
+          "text": "Suitable for Vegans",
+          "panel": "Back panel",
+          "page": 1,
+          "bbox": [
+            205.34,
+            731.41,
+            260.73,
+            737.41
+          ],
+          "method": "native_pdf",
+          "source": "berry-crunch.original.pdf",
+          "confidence": 1.0,
+          "verification": "observed",
+          "font_size_pt": 6.0
+        },
+        {
+          "id": "claims-af8f3a334098",
+          "field": "claims",
+          "text": "OVEN BAKED",
+          "panel": "Back upper flap",
+          "page": 1,
+          "bbox": [
+            272.79,
+            245.22,
+            303.82,
+            267.32
+          ],
+          "method": "native_pdf",
+          "source": "berry-crunch.original.pdf",
+          "confidence": 1.0,
+          "verification": "observed",
+          "font_size_pt": 9.4
+        },
+        {
+          "id": "claims-bfa3c396c7ad",
+          "field": "claims",
+          "text": "NO ADDED SUGAR",
+          "panel": "Back upper flap",
+          "page": 1,
+          "bbox": [
+            188.65,
+            216.99,
+            225.5,
+            256.53
+          ],
+          "method": "native_pdf",
+          "source": "berry-crunch.original.pdf",
+          "confidence": 1.0,
+          "verification": "observed",
+          "font_size_pt": 9.4
+        },
+        {
+          "id": "claims-f5946a3016f1",
+          "field": "claims",
+          "text": "GMO FREE",
+          "panel": "Back panel",
+          "page": 1,
+          "bbox": [
+            226.28,
+            310.27,
+            256.44,
+            340.71
+          ],
+          "method": "native_pdf",
+          "source": "berry-crunch.original.pdf",
+          "confidence": 1.0,
+          "verification": "observed",
+          "font_size_pt": 9.4
+        },
+        {
+          "id": "claims-fcc37e547768",
+          "field": "claims",
+          "text": "certified organic",
+          "panel": "Back panel",
+          "page": 1,
+          "bbox": [
+            141.98,
+            754.39,
+            193.24,
+            760.19
+          ],
+          "method": "native_pdf",
+          "source": "berry-crunch.original.pdf",
+          "confidence": 1.0,
+          "verification": "observed",
+          "font_size_pt": 5.8
+        },
+        {
+          "id": "claims-59083436a3c3",
+          "field": "claims",
+          "text": "GMO free",
+          "panel": "Back panel",
+          "page": 1,
+          "bbox": [
+            78.52,
+            761.89,
+            107.57,
+            767.69
+          ],
+          "method": "native_pdf",
+          "source": "berry-crunch.original.pdf",
+          "confidence": 1.0,
+          "verification": "observed",
+          "font_size_pt": 5.8
+        },
+        {
+          "id": "claims-17e59fc6bb04",
+          "field": "claims",
+          "text": "suitable for vegetarians",
+          "panel": "Back panel",
+          "page": 1,
+          "bbox": [
+            111.5,
+            761.89,
+            184.79,
+            767.69
+          ],
+          "method": "native_pdf",
+          "source": "berry-crunch.original.pdf",
+          "confidence": 1.0,
+          "verification": "observed",
+          "font_size_pt": 5.8
+        },
+        {
+          "id": "claims-d5a5ac03040d",
+          "field": "claims",
+          "text": "no artificial additives",
+          "panel": "Back panel",
+          "page": 1,
+          "bbox": [
+            93.88,
+            769.39,
+            158.42,
+            775.19
+          ],
+          "method": "native_pdf",
+          "source": "berry-crunch.original.pdf",
+          "confidence": 1.0,
+          "verification": "observed",
+          "font_size_pt": 5.8
+        },
+        {
+          "id": "claims-3bbd59363e76",
+          "field": "claims",
+          "text": "0g Added Sugars",
+          "panel": "Left panel",
+          "page": 1,
+          "bbox": [
+            1137.62,
+            665.12,
+            1198.99,
+            673.12
+          ],
+          "method": "native_pdf",
+          "source": "berry-crunch.original.pdf",
+          "confidence": 1.0,
+          "verification": "observed",
+          "font_size_pt": 8.0
+        }
+      ],
+      "reference_evidence": [
+        {
+          "source": "berry-crunch.draft.xlsx",
+          "sheet": "Content Sheet - US",
+          "cell": "B29",
+          "column": 2,
+          "label_cell": "A29",
+          "text": "USDA Organic; Certified Vegan (vegan.org); No Added Sugar; Oven Baked; GMO Free; How2Recycle / recyclable paperboard mark",
+          "label": "Front/Back Panel Claims & Certifications",
+          "note": "Added for completeness — not a field in the FR reference sheet.",
+          "note_cell": "C29"
+        },
+        {
+          "source": "berry-crunch.draft.xlsx",
+          "sheet": "Content Sheet - US",
+          "cell": "B56",
+          "column": 2,
+          "label_cell": "A56",
+          "text": "0g",
+          "label": "Incl. Added Sugars"
+        }
+      ],
+      "answer": null,
+      "dependency_rule": "oil/sweetener/ingredients → claims",
+      "source": "21 CFR § 101.60(c)(2)",
+      "source_url": "https://www.ecfr.gov/current/title-21/chapter-I/subchapter-B/part-101/subpart-D/section-101.60#p-101.60(c)(2)"
+    },
+    {
+      "id": "Q08",
+      "field": "allergens",
+      "question": "Can regulatory confirm the allergen advisory for the revised formulation?",
+      "text": "Can regulatory confirm the allergen advisory for the revised formulation?",
+      "reason": "Confirm the ingredients, processing and supplier documentation before changing any existing allergen or advisory copy.",
+      "row_ids": [
+        "R11"
+      ],
+      "required": false,
+      "evidence": [
+        {
+          "id": "allergens-557cc36db78c",
+          "field": "allergens",
+          "text": "ALLERGEN INFORMATION: May Contain Almonds, May Contain Brazil Nuts, May Contain Pecan Nuts, May Contain Walnuts or Cereals Containing Gluten, May Contain Nuts, Oats.",
+          "panel": "Back panel",
+          "page": 1,
+          "bbox": [
+            134.56,
+            686.41,
+            266.19,
+            722.41
+          ],
+          "method": "native_pdf",
+          "source": "berry-crunch.original.pdf",
+          "confidence": 1.0,
+          "verification": "observed",
+          "font_size_pt": 6.0
+        }
+      ],
+      "reference_evidence": [
+        {
+          "source": "berry-crunch.draft.xlsx",
+          "sheet": "Content Sheet - US",
+          "cell": "B24",
+          "column": 2,
+          "label_cell": "A24",
+          "text": "ALLERGEN INFORMATION:\nMay Contain Almonds, May Contain Brazil Nuts, May Contain Pecan Nuts, May Contain Walnuts or Cereals Containing Gluten, May Contain Nuts, Oats.",
+          "label": "Allergen Information",
+          "note": "Transcribed as printed. Note almonds/pecans appear in the ingredient list itself but are phrased as \"May Contain\" in the allergen box — verify this is intentional advisory language vs. a labeling error.",
+          "note_cell": "C24"
+        }
+      ],
+      "answer": null,
+      "dependency_rule": "oil/sweetener/ingredients → allergens"
+    },
+    {
+      "id": "Q09",
+      "field": "slogan_layout",
+      "question": "Does the replacement copy fit the marketing area while preserving adjacent elements?",
+      "text": "Does the replacement copy fit the marketing area while preserving adjacent elements?",
+      "reason": "The new slogan must fit the original marketing area and stay clear of adjacent protected artwork.",
+      "row_ids": [],
+      "required": false,
+      "evidence": [
+        {
+          "id": "slogan-6a38d7f4fb8d",
+          "field": "slogan",
+          "text": "Start tapping, swishing & shaking your tail fins!",
+          "panel": "Back panel",
+          "page": 1,
+          "bbox": [
+            72.08,
+            526.49,
+            218.68,
+            573.15
+          ],
+          "method": "native_pdf",
+          "source": "berry-crunch.original.pdf",
+          "confidence": 1.0,
+          "verification": "observed",
+          "font_size_pt": 13.72
+        }
+      ],
+      "reference_evidence": [],
+      "answer": null,
+      "dependency_rule": "slogan → slogan_layout"
+    },
+    {
+      "id": "Q10",
+      "field": "dual_units",
+      "question": "What is the approved U.S. customary equivalent and principal-display-panel placement for the new quantity?",
+      "text": "What is the approved U.S. customary equivalent and principal-display-panel placement for the new quantity?",
+      "reason": "The email supplies a metric target for the U.S. market. Confirm the complete declaration and any applicable exception.",
+      "row_ids": [],
+      "required": false,
+      "evidence": [
+        {
+          "id": "net_weight-9416119e245f",
+          "field": "net_weight",
+          "text": "480g",
+          "panel": "Back panel",
+          "page": 1,
+          "bbox": [
+            179.68,
+            785.35,
+            209.64,
+            797.71
+          ],
+          "method": "native_pdf",
+          "source": "berry-crunch.original.pdf",
+          "confidence": 1.0,
+          "verification": "observed",
+          "font_size_pt": 12.36
+        }
+      ],
+      "reference_evidence": [
+        {
+          "source": "berry-crunch.draft.xlsx",
+          "sheet": "Content Sheet - US",
+          "cell": "B8",
+          "column": 2,
+          "label_cell": "A8",
+          "text": "United States",
+          "label": "Country of Market"
+        }
+      ],
+      "answer": null,
+      "source": "15 U.S.C. § 1453(a)(2)–(3)",
+      "source_url": "https://uscode.house.gov/us/usc/119-120/t15/s1453/"
+    }
+  ],
+  "conflicts": [
+    {
+      "id": "C01",
+      "field": "sweetener",
+      "message": "Artwork declares Honey (1%). Content Sheet - US!B26 records Honey (9%) and the workbook status is Draft / In Review. The email gives no replacement percentage.",
+      "artwork": "Honey (1%)",
+      "reference": "Honey (9%)",
+      "evidence": [
+        {
+          "id": "sweetener-c6ae5aa42012",
+          "field": "sweetener",
+          "text": "Honey (1%)",
+          "panel": "Back panel",
+          "page": 1,
+          "bbox": [
+            134.56,
+            648.91,
+            240.05,
+            662.41
+          ],
+          "method": "native_pdf",
+          "source": "berry-crunch.original.pdf",
+          "confidence": 1.0,
+          "verification": "observed",
+          "font_size_pt": 6.0
+        }
+      ],
+      "reference_evidence": [
+        {
+          "source": "berry-crunch.draft.xlsx",
+          "sheet": "Content Sheet - US",
+          "cell": "B26",
+          "column": 2,
+          "label_cell": "A26",
+          "text": "INGREDIENTS: Organic Wholegrain Oat Flakes (79%), Almonds, Pecans, Sunflower Seeds, Vegetable Oils (in varying proportions), Dried Blueberries, Cranberries, Sunflower Seeds, Honey (9%), Coconut Sugar, Crystallized Ginger (cane sugar), Himalayan Pink Salt. Natural Flavoring.",
+          "label": "Ingredient List",
+          "note": "Back-panel ingredient copy overlaps dieline guide lines in the source file, so line breaks/order are reconstructed — please verify word-for-word against the native art file before release.",
+          "note_cell": "C26"
+        }
+      ],
+      "row_ids": [
+        "R03"
+      ]
+    },
+    {
+      "id": "C02",
+      "field": "ingredients",
+      "message": "The artwork and Content Sheet - US!B26 list different ingredients. The artwork alone lists Walnuts, Flax Seeds, Dried Strawberries, Blueberries, Pumpkin Seeds. The workbook alone lists Dried Blueberries. The workbook repeats Sunflower Seeds.",
+      "artwork": "INGREDIENTS: Organic Wholegrain Oat Flakes (79%), Almonds, Pecans, Walnuts, Flax Seeds, Vegetable Oil (Rapeseed and Sunflower in varying proportions), Dried Strawberries, Blueberries, Cranberries, Pumpkin Seeds, Sunflower Seeds, Honey (1%), Coconut Sugar, Crystallized Ginger (cane sugar), Himalayan Pink Salt. Natural Flavoring.",
+      "reference": "INGREDIENTS: Organic Wholegrain Oat Flakes (79%), Almonds, Pecans, Sunflower Seeds, Vegetable Oils (in varying proportions), Dried Blueberries, Cranberries, Sunflower Seeds, Honey (9%), Coconut Sugar, Crystallized Ginger (cane sugar), Himalayan Pink Salt. Natural Flavoring.",
+      "reference_evidence": [
+        {
+          "source": "berry-crunch.draft.xlsx",
+          "sheet": "Content Sheet - US",
+          "cell": "B26",
+          "column": 2,
+          "label_cell": "A26",
+          "text": "INGREDIENTS: Organic Wholegrain Oat Flakes (79%), Almonds, Pecans, Sunflower Seeds, Vegetable Oils (in varying proportions), Dried Blueberries, Cranberries, Sunflower Seeds, Honey (9%), Coconut Sugar, Crystallized Ginger (cane sugar), Himalayan Pink Salt. Natural Flavoring.",
+          "label": "Ingredient List",
+          "note": "Back-panel ingredient copy overlaps dieline guide lines in the source file, so line breaks/order are reconstructed — please verify word-for-word against the native art file before release.",
+          "note_cell": "C26"
+        }
+      ],
+      "evidence": [
+        {
+          "id": "ingredients-1683c2087246",
+          "field": "ingredients",
+          "text": "INGREDIENTS: Organic Wholegrain Oat Flakes (79%), Almonds, Pecans, Walnuts, Flax Seeds, Vegetable Oil (Rapeseed and Sunflower in varying proportions), Dried Strawberries, Blueberries, Cranberries, Pumpkin Seeds, Sunflower Seeds, Honey (1%), Coconut Sugar, Crystallized Ginger (cane sugar), Himalayan Pink Salt. Natural Flavoring.",
+          "panel": "Back panel",
+          "page": 1,
+          "bbox": [
+            134.56,
+            596.41,
+            244.58,
+            677.41
+          ],
+          "method": "native_pdf",
+          "source": "berry-crunch.original.pdf",
+          "confidence": 1.0,
+          "verification": "observed",
+          "font_size_pt": 6.0
+        }
+      ],
+      "row_ids": [
+        "R08"
+      ]
+    },
+    {
+      "id": "C03",
+      "field": "nutrition",
+      "message": "The artwork lists Total Carbohydrate 66g and Content Sheet - US!B53 records 15g. The artwork lists Sodium 23mg and Content Sheet - US!B52 records 25mg. The draft cells share their value column with Content Sheet - US!B46 (250g). Confirm the serving bases before comparing the values.",
+      "artwork": "Nutrition Facts 8 servings per container Serving size 85 Amount per serving Calories 166 % Daily Value* Total Fat 15g 2.2% Saturated Fat 5g 8% Trans Fat 8g Cholesterol 45mg 26% Sodium 23mg 12% Total Carbohydrate 66g 18% Dietary Fiber 3g 5% Total Sugars 18g Incl. 0g Added Sugars 0% Protein 34g Vitamin D 89mcg 12% Calcium 206mg 48% Iron 5mg 20% Potassium 23mg 11% * The % Daily Value (DV) tells you how much a nutrient in a serving of food contributes to a daily diet. 2,000 calories a day is used for general nutrition advice.",
+      "reference": "15g / 25mg / 250g",
+      "reference_evidence": [
+        {
+          "source": "berry-crunch.draft.xlsx",
+          "sheet": "Content Sheet - US",
+          "cell": "B53",
+          "column": 2,
+          "label_cell": "A53",
+          "text": "15g",
+          "label": "Total Carbohydrate"
+        },
+        {
+          "source": "berry-crunch.draft.xlsx",
+          "sheet": "Content Sheet - US",
+          "cell": "B52",
+          "column": 2,
+          "label_cell": "A52",
+          "text": "25mg",
+          "label": "Sodium"
+        },
+        {
+          "source": "berry-crunch.draft.xlsx",
+          "sheet": "Content Sheet - US",
+          "cell": "B46",
+          "text": "250g",
+          "label": "Nutrition formula scenario header",
+          "row": 46,
+          "column": 2
+        }
+      ],
+      "evidence": [
+        {
+          "id": "nutrition-d35ca0bc9482",
+          "field": "nutrition",
+          "text": "Nutrition Facts 8 servings per container Serving size 85 Amount per serving Calories 166 % Daily Value* Total Fat 15g 2.2% Saturated Fat 5g 8% Trans Fat 8g Cholesterol 45mg 26% Sodium 23mg 12% Total Carbohydrate 66g 18% Dietary Fiber 3g 5% Total Sugars 18g Incl. 0g Added Sugars 0% Protein 34g Vitamin D 89mcg 12% Calcium 206mg 48% Iron 5mg 20% Potassium 23mg 11% * The % Daily Value (DV) tells you how much a nutrient in a serving of food contributes to a daily diet. 2,000 calories a day is used for general nutrition advice.",
+          "panel": "Left panel",
+          "page": 1,
+          "bbox": [
+            1110.72,
+            492.18,
+            1242.77,
+            770.25
+          ],
+          "method": "native_pdf",
+          "source": "berry-crunch.original.pdf",
+          "confidence": 1.0,
+          "verification": "observed",
+          "font_size_pt": 6.0
+        }
+      ],
+      "row_ids": [
+        "R09"
+      ]
+    }
+  ],
+  "original_sha256": "c633ab2f9d227c14aee4f9065cee980cf2efe1a602db963b1cf5e474fec929be",
+  "email_sha256": "4be98e20f783ebc4575cb873c113e98beed1f1c5d1095afdbb085efb32a4fe07",
+  "status": "interim",
+  "sha256": "c02d9833bcb2efbf8a686e165afb5f7f35f6705f5bb4ea89c70d09b2331a025e"
+}

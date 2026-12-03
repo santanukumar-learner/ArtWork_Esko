@@ -1,0 +1,13 @@
+.env
+.tools/
+.venv/
+.artworkiq/
+__pycache__/
+.pytest_cache/
+node_modules/
+.next/
+.next-e2e/
+frontend/public/pdfjs/
+test-results/
+playwright-report/
+*.tsbuildinfo

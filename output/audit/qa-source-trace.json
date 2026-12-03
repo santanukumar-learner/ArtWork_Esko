@@ -1,0 +1,55 @@
+﻿{
+  "project": "51ae3aa3f0fc4a26bd1cd208dca753db",
+  "findings_traced": 187,
+  "regions_traced": 369,
+  "proofs": [
+    {
+      "file": "proof-a.synthetic.pdf",
+      "stage": "interim",
+      "readiness": "BLOCKED",
+      "counts": {
+        "PASS": 27,
+        "FAIL": 1,
+        "NEEDS_REVIEW": 17,
+        "NOT_ASSESSED": 0
+      },
+      "weight": "PASS"
+    },
+    {
+      "file": "proof-b.synthetic.pdf",
+      "stage": "interim",
+      "readiness": "BLOCKED",
+      "counts": {
+        "PASS": 16,
+        "FAIL": 13,
+        "NEEDS_REVIEW": 20,
+        "NOT_ASSESSED": 0
+      },
+      "weight": "FAIL"
+    },
+    {
+      "file": "partial-carton.pdf",
+      "stage": "interim",
+      "readiness": "REVIEW_REQUIRED",
+      "counts": {
+        "PASS": 1,
+        "FAIL": 0,
+        "NEEDS_REVIEW": 44,
+        "NOT_ASSESSED": 1
+      },
+      "weight": "NEEDS_REVIEW"
+    },
+    {
+      "file": "renamed-print-proof.pdf",
+      "stage": "final",
+      "readiness": "BLOCKED",
+      "counts": {
+        "PASS": 25,
+        "FAIL": 5,
+        "NEEDS_REVIEW": 16,
+        "NOT_ASSESSED": 1
+      },
+      "weight": "PASS"
+    }
+  ]
+}
