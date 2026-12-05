@@ -16,8 +16,9 @@ from openpyxl import load_workbook
 from openpyxl.utils.exceptions import InvalidFileException
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from .artwork import locate_ocr_phrase
+from .artwork import locate_literal_text, locate_ocr_phrase
 from .model import completion, configured_model
+from .quantity import MASS_PATTERN, QUANTITY_LABEL_PATTERN, QUANTITY_PATTERN, quantity_tokens
 from .rulebook import valid_gtin
 
 
@@ -29,6 +30,7 @@ FIELD_LABELS = {
     "slogan": "Marketing slogan", "barcode": "Barcode and human-readable digits", "serving_count": "Servings per container",
     "serving_size": "Serving size", "nutrition": "Nutrition Facts", "claims": "Recipe-related claims", "allergens": "Allergen statement",
     "ingredients": "Full ingredient declaration",
+    "copy": "Artwork text", "unresolved": "Manual artwork requirement",
 }
 
 
@@ -49,13 +51,13 @@ class ModelExtraction(BaseModel):
     candidate_impacts: list[FieldName] = Field(max_length=12)
 
 
-MASS = r"\d+(?:[.,]\d+)?\s*(?:kg|g|grams?|kilograms?|oz|ounces?|lb[s]?|pounds?)(?![\w])"
+MASS = MASS_PATTERN
 QUOTED = r'["“](?P<{name}>[^"”\r\n]+)["”]'
-WEIGHT_CHANGE = re.compile(rf"\bfrom\s+(?P<old>{MASS})\s+to\s+(?P<new>{MASS})", re.I)
-WEIGHT_TARGET = re.compile(rf"\b(?:net\s+(?:weight|quantity|wt\.?)[ \t]*(?:label|statement|declaration)?|pack(?:age)?\s+size)\s*(?:is\s+now|(?:should\s+)?be|to|:)\s*(?P<new>{MASS})", re.I)
+WEIGHT_CHANGE = re.compile(rf"\bfrom\s+(?P<old>{QUANTITY_PATTERN})\s+to\s+(?P<new>{QUANTITY_PATTERN})", re.I)
+WEIGHT_TARGET = re.compile(rf"(?:{QUANTITY_LABEL_PATTERN}[ \t]*(?:label|statement|declaration)?|\bpack(?:age)?\s+size)\s*(?:is\s+now|(?:should\s+)?be|to|:)\s*(?P<new>{QUANTITY_PATTERN})", re.I)
 WEIGHT_CONTEXT = re.compile(
     r"\b(?P<serving>serving\s+size|serving\s+weight)\b"
-    r"|\b(?P<pack>net\s+(?:weight|quantity|wt)|pack(?:age)?\s+(?:size|weight)|weight\s+per\s+pack)\b"
+    rf"|(?P<pack>{QUANTITY_LABEL_PATTERN}|\b(?:pack(?:age)?\s+(?:size|weight|volume)|weight\s+per\s+pack)\b)"
     r"|\b(?P<other>added\s+sugars?|sugars?|sodium|salt|fiber|fibre|protein|fats?|"
     r"carbohydrates?|ingredients?|[a-z]+\s+oil|recipes?|formulations?|trial\s+batches?|pilot\s+batches?|samples?)\b",
     re.I,
@@ -86,6 +88,27 @@ BARCODE_BLANK = re.compile(
 )
 BARCODE_TARGET = re.compile(r"\b(?:bar\s?code|GTIN|UPC)\s*(?:number\s*)?(?:is\s+now|to|should\s+be|:)\s*(?P<new>\d(?:[ -]?\d){7,13})(?!\d)", re.I)
 
+COPY_FIELD = r'(?P<label>[^"“\r\n.!?;]{0,70}?)'
+COPY_EDITS = (
+    ("replace", re.compile(
+        rf"\b(?:replace|replacing|change|update)\s+{COPY_FIELD}(?:\bfrom\s+)?{QUOTED.format(name='old')}"
+        rf"\s+(?:with|to)\s+{QUOTED.format(name='new')}", re.I)),
+    ("replace", re.compile(
+        rf"\b(?:change|update)\s+{COPY_FIELD}\s+from\s+(?P<old>\w+(?:[./+-]\w+)*)"
+        r"\s+to\s+(?P<new>\w+(?:[./+-]\w+)*)(?=\s*(?:[.;!?\r\n]|$|\band\b))", re.I)),
+    ("remove", re.compile(
+        rf"\b(?:remove|delete|drop)\s+{COPY_FIELD}{QUOTED.format(name='old')}", re.I)),
+    ("add", re.compile(
+        rf"\b(?:add|insert)\s+(?:(?:the\s+)?(?:text|line|copy)\s+)?{QUOTED.format(name='new')}"
+        rf"(?:\s+(?P<placement>next to|above|below|before|after)\s+{QUOTED.format(name='anchor')})?", re.I)),
+)
+# Keep unsupported actions visible even when a different change was extracted.
+REQUEST_START = re.compile(
+    r"(?:^|(?<=[.!?;\n])|(?<=, )|\band\s+)\s*(?:(?:please|could you|can you)\s+)?"
+    r"(?:do not\s+|don't\s+)?(?:change|update|revise|replace|add|insert|remove|delete|drop|move|resize|"
+    r"fix|correct|keep|swap|print|set|increase|decrease|make|redesign|switch|verify|check)\b", re.I,
+)
+
 
 def _normal(text: str | None) -> str:
     return re.sub(r"\s+", " ", (text or "").strip()).casefold()
@@ -108,11 +131,17 @@ def _email_source(email: str, start: int, end: int) -> dict:
     }
 
 
-def _local_instructions(email: str) -> list[dict]:
+def _local_instructions(email: str, requested_only: bool) -> list[dict]:
     found: list[dict] = []
 
     def record(match: re.Match, field: FieldName, action: Action = "replace", blank: bool = False,
                review_detail: str = "") -> None:
+        if requested_only:
+            lead = re.split(r"[.!?;\n]", email[:match.start()])[-1]
+            if re.search(r"\b(?:do not|don't|never)\b", lead, re.I):
+                return
+            if re.match(r"\s*,?\s*(?:only\s+)?(?:if|unless|or|subject to)\b", email[match.end():], re.I):
+                review_detail = "Confirm the condition and exact edit before approving this instruction."
         source = _email_source(email, match.start(), match.end())
         item = EmailInstruction(
             field=field, action=action, old=match.groupdict().get("old"),
@@ -133,10 +162,10 @@ def _local_instructions(email: str) -> list[dict]:
                 "" if re.search(r"\b(?:production run|pack(?:aged?)?)\b", email[match.end():].split(".")[0], re.I)
                 else "The email gives a mass change without explicitly identifying the pack's net weight. Confirm its scope."
             ))
-    for pattern, field in (
-        (WEIGHT_TARGET, "net_weight"),
-        (COPY_REPLACEMENT, "slogan"), (COPY_TARGET, "slogan"), (BARCODE_TARGET, "barcode"),
-    ):
+    patterns = [(WEIGHT_TARGET, "net_weight"), (BARCODE_TARGET, "barcode")]
+    if not requested_only:
+        patterns.extend(((COPY_REPLACEMENT, "slogan"), (COPY_TARGET, "slogan")))
+    for pattern, field in patterns:
         for match in pattern.finditer(email):
             review_detail = ""
             if field == "barcode" and not valid_gtin(match["new"]):
@@ -169,12 +198,62 @@ def _local_instructions(email: str) -> list[dict]:
             field = "ingredients"
         record(match, field, review_detail=oil_review(match) if field == "oil" else "")
 
-    for match in COPY_REMOVAL.finditer(email):
-        if all(item["field"] != "slogan" or not item["start"] <= match.start() < item["end"] for item in found):
-            record(match, "slogan", "remove", blank=True)
+    if not requested_only:
+        for match in COPY_REMOVAL.finditer(email):
+            if all(item["field"] != "slogan" or not item["start"] <= match.start() < item["end"] for item in found):
+                record(match, "slogan", "remove", blank=True)
     for match in BARCODE_BLANK.finditer(email):
         record(match, "barcode", "remove", blank=True)
     return found
+
+
+def _covered(instructions: list[dict], start: int, end: int) -> bool:
+    return any(item["start"] < end and start < item["end"] for item in instructions)
+
+
+def _literal_edits(email: str, instructions: list[dict]) -> None:
+    for action, pattern in COPY_EDITS:
+        for match in pattern.finditer(email):
+            if _covered(instructions, *match.span()) or re.search(r"\b(?:do not|don't|never)\s+$", email[:match.start()], re.I):
+                continue
+            parts = match.groupdict()
+            label = re.sub(r"^(?:the\s+)|\s+from$", "", (parts.get("label") or "").strip(), flags=re.I)
+            detail = ""
+            if action == "add" and not parts.get("anchor"):
+                detail = "Identify a nearby printed phrase to locate where the new text belongs."
+            if re.match(r"\s*,?\s*(?:only\s+)?(?:if|unless|or|subject to)\b", email[match.end():], re.I):
+                detail = "Confirm the condition and exact edit before approving this instruction."
+            instructions.append({
+                **_email_source(email, *match.span()), "field": "copy", "action": action,
+                "old": parts.get("old"), "new": "" if action == "remove" else parts.get("new"),
+                "anchor": parts.get("anchor"), "placement": parts.get("placement"),
+                "label": label if label.casefold() not in {"copy", "line", "text"} else "",
+                "method": "rules", "review_detail": detail,
+            })
+
+
+def _unresolved_requirements(email: str, instructions: list[dict]) -> None:
+    starts = list(REQUEST_START.finditer(email))
+    remaining = []
+    for index, match in enumerate(starts):
+        end = starts[index + 1].start() if index + 1 < len(starts) else len(email)
+        segment = email[match.start():end]
+        quote = re.split(r"[\r\n;]|(?<=[.!?])\s+", segment.strip(), maxsplit=1)[0].strip()
+        if not quote:
+            continue
+        start = match.start() + segment.index(quote)
+        if _covered(instructions, start, start + len(quote)):
+            continue
+        remaining.append((start, start + len(quote)))
+    if not remaining and not instructions and email.strip():
+        start = len(email) - len(email.lstrip())
+        remaining.append((start, min(len(email.rstrip()), start + 1500)))
+    for start, end in remaining:
+        instructions.append({
+            **_email_source(email, start, end), "field": "unresolved", "action": "verify",
+            "old": None, "new": None, "method": "rules",
+            "review_detail": "Confirm the exact requirement. This change needs manual review if literal artwork evidence is unavailable.",
+        })
 
 
 def _model_instructions(email: str) -> tuple[list[dict], list[str], dict]:
@@ -217,16 +296,21 @@ def _model_instructions(email: str) -> tuple[list[dict], list[str], dict]:
     }
 
 
-def extract_instructions(email: str) -> tuple[list[dict], list[str], dict]:
-    instructions = _local_instructions(email)
+def extract_instructions(email: str, *, requested_only: bool = False) -> tuple[list[dict], list[str], dict]:
+    instructions = _local_instructions(email, requested_only)
+    if requested_only:
+        _literal_edits(email, instructions)
     model_rows, candidates, provenance = _model_instructions(email)
     for item in model_rows:
         corroborated = any(
-            existing["field"] == item["field"] and existing["start"] < item["end"] and item["start"] < existing["end"]
+            (requested_only or existing["field"] == item["field"])
+            and existing["start"] < item["end"] and item["start"] < existing["end"]
             for existing in instructions
         )
         if not corroborated:
             instructions.append(item)
+    if requested_only:
+        _unresolved_requirements(email, instructions)
     instructions.sort(key=lambda item: (item["start"], item["field"]))
     for index, item in enumerate(instructions, start=1):
         item["id"] = f"I{index:02d}"
@@ -240,6 +324,7 @@ def extract_instructions(email: str) -> tuple[list[dict], list[str], dict]:
 
 REFERENCE_LABELS = {
     "status": "status", "portions selected": "net_weight", "net weight": "net_weight", "package size / net weight": "net_weight",
+    "net contents": "net_weight", "net content": "net_weight", "net volume": "net_weight", "net quantity": "net_weight",
     "ingredient list": "ingredients", "ingredients": "ingredients", "nutritive sweetener": "sweetener", "marketing copy": "slogan",
     "slogan": "slogan", "upc / barcode": "barcode", "barcode": "barcode", "gtin": "barcode", "bpn": "sku",
     "number of servings per package": "serving_count", "servings per container": "serving_count", "serving size": "serving_size",
@@ -395,7 +480,10 @@ def _observed(evidence: list[dict]) -> str | None:
 
 
 def _contains_expected_old(field: str, actual: str, expected: str) -> bool:
-    if field in {"net_weight", "serving_size"}:
+    if field == "net_weight":
+        expected_tokens = quantity_tokens(expected)
+        return bool(expected_tokens) and set(expected_tokens) <= set(quantity_tokens(actual))
+    if field == "serving_size":
         values = re.findall(MASS, actual, re.I)
         return _mass_value(expected) in {_mass_value(value) for value in values}
     return _normal(expected) in _normal(actual)
@@ -409,13 +497,10 @@ def _baseline_disagrees(field: str, current: str | None, entries: list[dict]) ->
         return True
     if field != "net_weight":
         return False
-    expected_masses = {_mass_value(value) for value in expected}
-    expected_units = {re.search(r"[a-z]+$", value)[0] for value in expected_masses if re.search(r"[a-z]+$", value)}
-    observed_masses = {_mass_value(value) for value in re.findall(MASS, current, re.I)}
-    return any(
-        re.search(r"[a-z]+$", value)[0] in expected_units and value not in expected_masses
-        for value in observed_masses
-    )
+    expected_values = {amount for value in expected for amount in quantity_tokens(value)}
+    expected_units = {unit for _, unit in expected_values}
+    return any(unit in expected_units and (amount, unit) not in expected_values
+               for amount, unit in quantity_tokens(current))
 
 
 def _ingredient_names(text: str) -> list[tuple[str, str]]:
@@ -443,8 +528,8 @@ def _ingredient_disagreement(artwork_text: str, workbook_text: str) -> str | Non
 
 
 def analyze_revision(email: str, artwork: dict, workbook: bytes | None = None, workbook_name: str = "reference.xlsx",
-                     *, country: str | None = None) -> dict:
-    instructions, model_candidates, provenance = extract_instructions(email)
+                     *, country: str | None = None, requested_only: bool = False) -> dict:
+    instructions, model_candidates, provenance = extract_instructions(email, requested_only=requested_only)
     reference = _workbook_reference(workbook, workbook_name)
     market_refs = _cell_refs(reference, "country")
     us_market = (_normal(country) in {"us", "usa", "united states"}) if country else any(
@@ -454,8 +539,17 @@ def analyze_revision(email: str, artwork: dict, workbook: bytes | None = None, w
     questions: list[dict] = []
     conflicts: list[dict] = []
     by_field: dict[str, list[dict]] = defaultdict(list)
+    groups = defaultdict(list)
     for instruction in instructions:
-        by_field[instruction["field"]].append(instruction)
+        field = instruction["field"]
+        by_field[field].append(instruction)
+        if field == "copy":
+            key = (field, instruction["old"] or instruction["new"], instruction.get("anchor"), instruction.get("placement"))
+        elif field == "unresolved":
+            key = (field, instruction["id"])
+        else:
+            key = (field,)
+        groups[key].append(instruction)
 
     def add_row(field: str, **data) -> dict:
         row = {"id": f"R{len(rows) + 1:02d}", "field": field, "element": FIELD_LABELS.get(field, field), **data}
@@ -471,8 +565,48 @@ def analyze_revision(email: str, artwork: dict, workbook: bytes | None = None, w
         return item
 
     explicit_rows: dict[str, dict] = {}
-    for field, entries in by_field.items():
+    for (field, *_), entries in groups.items():
         instruction = entries[0]
+        if field == "copy":
+            target = instruction["new"]
+            old_text, anchor = instruction["old"], instruction.get("anchor")
+            evidence = locate_literal_text(artwork, old_text or anchor)
+            element = instruction.get("label") or ("Text addition" if anchor else FIELD_LABELS[field])
+            pending = next((detail for item in entries for detail in item["missing_information"]), "")
+            if len({(item["action"], item["new"]) for item in entries}) > 1:
+                target = None
+                pending = "Different edits were requested for the same artwork text. Confirm the intended change."
+            elif not pending and not evidence:
+                pending = "The original artwork did not yield a verified location for the quoted text."
+            elif not pending and any(item.get("verification") == "needs_review" for item in evidence):
+                pending = "The original text needs visual confirmation before it can serve as evidence."
+            elif not pending and anchor and locate_literal_text(artwork, target):
+                pending = "The requested text already appears on the original artwork. Confirm the location for the new occurrence."
+            elif not pending and old_text == target:
+                pending = "The replacement matches the current text. Confirm the intended change."
+            placement = instruction.get("placement")
+            if placement:
+                placement = placement.lower()
+            reason = pending or (f'Add the quoted text {placement} “{anchor}”.' if anchor else "Check the exact requested wording at the located artwork text.")
+            row = add_row(
+                field, element=element, current=old_text if evidence else None, target=target,
+                old_text=old_text, anchor=anchor, placement=placement, location=_locations(evidence),
+                reason=reason, source=" | ".join(_source_text(item) for item in entries), evidence=evidence,
+                status="needs_review" if pending else "ready", action=instruction["action"], required=True,
+                instruction_ids=[item["id"] for item in entries], category="explicit",
+            )
+            if pending:
+                question = add_question(field, f"Can you confirm this {element.lower()} edit and its location?", pending, [row["id"]], True, evidence)
+                if not evidence or anchor or instruction["action"] == "remove":
+                    question["apply_to_target"] = False
+            continue
+        if field == "unresolved":
+            reason = instruction["missing_information"][0]
+            row = add_row(field, current=None, target=None, location="Manual review", reason=reason,
+                          source=_source_text(instruction), evidence=[], status="needs_review", action="verify",
+                          required=True, instruction_ids=[instruction["id"]], category="explicit")
+            add_question(field, "What exact change should the proof reviewer check?", reason, [row["id"]], True, [])
+            continue
         evidence = _find_evidence(artwork, field, instruction["old"])
         current = _observed(evidence)
         target = instruction["new"]
@@ -491,10 +625,15 @@ def analyze_revision(email: str, artwork: dict, workbook: bytes | None = None, w
             reason = "Use the specified oil in the ingredient declaration."
             if any(re.search(r"\bsunflower seeds\b", item["text"], re.I) for item in _find_evidence(artwork, "ingredients")):
                 reason += " The artwork lists sunflower seeds as a separate ingredient."
-        if field == "sweetener" and target:
+        if field == "net_weight" and target is not None:
+            quantities = quantity_tokens(target)
+            if not quantities or any(amount <= 0 for amount, _ in quantities):
+                needs_review = True
+                reason = "Confirm the exact net quantity and unit. The requested value could not be read unambiguously."
+        if field == "sweetener" and target and not requested_only:
             needs_review = True
             reason = "Replace the existing sweetener. The revised formulation must supply approved wording before the replacement is finalized."
-        compare_target = _mass_value if field == "net_weight" else _normal
+        compare_target = (lambda value: tuple(quantity_tokens(value or ""))) if field == "net_weight" else _normal
         targets = {(entry["action"], compare_target(entry["new"])) for entry in entries}
         baseline_mismatch = _baseline_disagrees(field, current, entries)
         if baseline_mismatch:
@@ -524,7 +663,7 @@ def analyze_revision(email: str, artwork: dict, workbook: bytes | None = None, w
                               "artwork": current, "email": " / ".join(dict.fromkeys(item["old"] for item in entries if item["old"])),
                               "sources": entries, "evidence": evidence, "row_ids": [row["id"]]})
             add_question(field, f"What is the approved edit for {FIELD_LABELS[field].lower()} against this artwork?", reason, [row["id"]], True, evidence)
-        elif field == "sweetener" and target:
+        elif field == "sweetener" and target and not requested_only:
             artwork_pct = _percent(current)
             reference_pct = next(((_percent(entry["text"]), entry) for entry in refs if _percent(entry["text"])), None)
             if artwork_pct and reference_pct and artwork_pct != reference_pct[0]:
@@ -547,7 +686,7 @@ def analyze_revision(email: str, artwork: dict, workbook: bytes | None = None, w
                                     "The available artwork extraction requires visual confirmation.", [row["id"]], True, evidence)
             question["apply_to_target"] = False
 
-    for dependency in DEPENDENCIES:
+    for dependency in (() if requested_only else DEPENDENCIES):
         parents = [item for name in dependency.origins for item in by_field.get(name, [])]
         if not parents:
             continue
@@ -640,7 +779,7 @@ def analyze_revision(email: str, artwork: dict, workbook: bytes | None = None, w
                      "The email extractor found no supported explicit instructions.", [], True, [])
 
     net_row = explicit_rows.get("net_weight")
-    if us_market and net_row and re.search(r"\d\s*(?:kg|g|grams?)\b", net_row["target"] or "", re.I):
+    if not requested_only and us_market and net_row and re.search(r"\d\s*(?:kg|g|grams?)\b", net_row["target"] or "", re.I):
         unit_review = add_question(
             "dual_units", "What is the approved U.S. customary equivalent and principal-display-panel placement for the new quantity?",
             "The email supplies a metric target for the U.S. market. Confirm the complete declaration and any applicable exception.",
@@ -650,7 +789,7 @@ def analyze_revision(email: str, artwork: dict, workbook: bytes | None = None, w
         unit_review["source_url"] = "https://uscode.house.gov/us/usc/119-120/t15/s1453/"
 
     affected = {row["field"] for row in rows}
-    protected = [
+    protected = [] if requested_only else [
         item for item in artwork.get("elements", [])
         if item.get("field") not in affected and item.get("field") in {
             "brand_logo", "logo", "brand", "product_name", "certification", "symbol", "manufacturing", "manufacturer",
@@ -659,10 +798,13 @@ def analyze_revision(email: str, artwork: dict, workbook: bytes | None = None, w
         }
     ]
     for item in instructions:
-        related = [question["question"] for question in questions if question["field"] == item["field"] and question["required"]]
+        row_ids = {row["id"] for row in rows if item["id"] in row.get("instruction_ids", ())}
+        related = [question["question"] for question in questions if question["field"] == item["field"] and question["required"]
+                   and (not requested_only or row_ids.intersection(question["row_ids"]))]
         item["missing_information"].extend(related)
         if related:
             item["status"] = "needs_review"
 
-    return {"instructions": instructions, "rows": rows, "questions": questions, "conflicts": conflicts,
+    return {"scope": "requested" if requested_only else "legacy",
+            "instructions": instructions, "rows": rows, "questions": questions, "conflicts": conflicts,
             "protected": protected, "reference": reference, "ai": provenance}

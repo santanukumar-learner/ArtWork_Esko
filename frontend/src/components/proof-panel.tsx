@@ -56,7 +56,7 @@ function ProofForm({ contracts, isDemo, busy, verify, demo, release, changeRelea
         </select>
       </div>
     </div>
-    <FileDrop label="Revised proof" detail="Revised carton artwork (.pdf)" file={file} change={setFile} accept=".pdf,application/pdf" />
+    <FileDrop label="Revised proof" detail="Revised packaging artwork (.pdf)" file={file} change={setFile} accept=".pdf,application/pdf" />
     <details className="inline-details">
       <summary>Additional compliance sources</summary>
       <div className="detail-inputs">
@@ -87,6 +87,7 @@ function ProofSummary({ proof }: { proof: Proof }) {
     <div className={`summary-readiness ${presentation.style}`}><ReadinessIcon size={20} aria-hidden="true" /><div><strong>{presentation.label}</strong><span>{proof.release === "final" ? "Final print release" : "Interim proof"} · Checklist v{proof.contract_version}</span></div></div>
     {resultStates.map((state) => <div className="summary-stat" key={state}><strong>{proof.counts[state] ?? proof.findings.filter((finding) => finding.state === state).length}</strong><StateBadge state={state} /></div>)}
   </div>
+    {proof.review_scope === "requested" && <p className="proof-handoff-note">This result covers the approved request and any supplied checks.</p>}
     {proof.final_print_hold && <div className="banner banner-hold"><TriangleAlert size={17} /><span><strong>Final print release on hold.</strong> The barcode and approved GTIN still need verification.</span></div>}
   </>;
 }
@@ -192,7 +193,7 @@ export function ProofPanel({ project, busy, verify, demo, openRevision, saveFind
       <Button variant="primary" onClick={openRevision}>Review the change brief</Button>
     </div> : formOpen && <section className="white-panel intake-panel proof-intake">
         <div className="intake-title"><Files size={20} /><h2>Upload revised proof</h2></div>
-        {handoff && <p className="proof-handoff-note">Product Team can open the revised carton and report after verification.</p>}
+        {handoff && <p className="proof-handoff-note">Product Team can open the revised {project.revision.scope === "requested" ? "artwork" : "carton"} and report after verification.</p>}
         <ProofForm contracts={contracts} isDemo={project.demo} busy={busy} verify={(data) => { setProofId(""); verify(data); }}
           demo={(variant) => { setProofId(""); demo(variant, release, selectedVersion); }}
           release={release} changeRelease={setRelease} contractVersion={selectedVersion} changeContract={setVersion} />

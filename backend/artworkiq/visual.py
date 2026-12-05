@@ -52,12 +52,20 @@ class PageComparison:
         return max(x0-margin, 0), max(y0-margin, 0), min(x1+margin, w), min(y1+margin, h)
 
     def proof_bbox(self, bbox):
+        height, width = self.proof.shape[:2]
+        return self._transform_bbox(bbox, self.matrix, width, height)
+
+    def original_bbox(self, bbox):
+        """Project a verified proof crop back into the source comparison pixels."""
+        width, height = self.limit
+        return self._transform_bbox(bbox, cv2.invertAffineTransform(self.matrix), width, height)
+
+    def _transform_bbox(self, bbox, matrix, width, height):
         x0, y0, x1, y1 = (v * self.scale for v in bbox)
-        corners = cv2.transform(np.float32([[[x0, y0], [x1, y0], [x0, y1], [x1, y1]]]), self.matrix)[0] / self.scale
+        corners = cv2.transform(np.float32([[[x0, y0], [x1, y0], [x0, y1], [x1, y1]]]), matrix)[0] / self.scale
         left, top = corners.min(axis=0)
         right, bottom = corners.max(axis=0)
-        h, w = self.proof.shape[:2]
-        if left < -.3 or top < -.3 or right > (w / self.scale + .3) or bottom > (h / self.scale + .3):
+        if left < -.3 or top < -.3 or right > (width / self.scale + .3) or bottom > (height / self.scale + .3):
             return None
         return [round(float(value), 2) for value in (left, top, right, bottom)]
 
@@ -88,10 +96,10 @@ class PageComparison:
         ratio = float(np.mean(foreground))
         return ratio, int(marks.max()) if marks.size else 0
 
-    def unexpected(self, authorized):
+    def unexpected(self, authorized, *, margin=10):
         mask = self.difference.copy()
         for bbox in authorized:
-            x0, y0, x1, y1 = self.bounds(bbox, margin=10)
+            x0, y0, x1, y1 = self.bounds(bbox, margin=margin)
             mask[y0:y1, x0:x1] = 0
         # Dilate to group strokes belonging to the same graphic or line.
         grouped = cv2.dilate(mask, np.ones((7, 7), dtype=np.uint8))

@@ -129,6 +129,7 @@ export interface Proof {
   readiness: string;
   counts: Partial<Record<ResultState, number>>;
   final_print_hold?: boolean;
+  review_scope?: "requested" | "legacy";
   synthetic?: boolean;
 }
 export type ProofSummary = Pick<Proof, "id" | "filename" | "contract_version" | "release" | "created_at" | "final_print_hold">;
@@ -153,6 +154,7 @@ export interface Project extends ProjectSummary {
   email: string;
   workbook?: { filename: string; status?: string; sha256?: string } | null;
   revision: {
+    scope?: "requested" | "legacy";
     instructions: unknown[];
     rows: RevisionRow[];
     conflicts: RevisionConflict[];

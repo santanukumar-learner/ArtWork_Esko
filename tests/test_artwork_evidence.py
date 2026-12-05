@@ -1,8 +1,11 @@
+from decimal import Decimal
 from pathlib import Path
 
+import pymupdf
 import pytest
 
-from artworkiq.artwork import get_artwork
+from artworkiq.artwork import TextRun, get_artwork, locate_literal_text
+from artworkiq.quantity import quantity_tokens
 from artworkiq.visual import compare_pages
 
 
@@ -71,3 +74,56 @@ def test_corrected_and_faulty_proofs_produce_distinct_crop_evidence(proofs):
                       for item in _elements(original, field)]
     assert not a.unexpected(approved_boxes)
     assert b.unexpected(approved_boxes)
+
+
+def test_universal_label_extracts_declared_volume_and_exact_copy_evidence():
+    with pymupdf.open() as document:
+        page = document.new_page(width=480, height=385)
+        for point, text in [
+            ((18, 25), "Front panel"),
+            ((18, 65), "CLEANER FOR SEALED SURFACES"),
+            ((18, 90), "NET VOLUME: 500 mL (16.9 fl oz)"),
+            ((18, 122), "Usage: measure 25 mL into 1 L of water"),
+            ((40, 150), "50 g"),
+            ((18, 182), "Net contents:"),
+            ((18, 200), "0,75 L"),
+            ((18, 245), "Models AX-20, AX-2A and AX-2.1"),
+            ((18, 276), "Actual model AX-2, shelf 2."),
+            ((18, 312), "Replace this exact"),
+            ((18, 328), "printed phrase."),
+            ((18, 367), "Net weight: 10 mg/mL"),
+        ]:
+            page.insert_text(point, text, fontsize=12)
+        raw = document.tobytes()
+
+    artwork = get_artwork(raw, "cleaner.pdf")
+    declarations = _elements(artwork, "net_weight")
+    assert {item["text"] for item in declarations} == {"NET VOLUME: 500 mL", "16.9 fl oz", "0,75 L"}
+    assert all(item["panel"] == "Page 1" for item in declarations)
+    assert quantity_tokens("1.5 litres (50 fl. oz.)") == [(Decimal("1.5"), "l"), (Decimal(50), "fl oz")]
+    assert quantity_tokens("50 ounces") == [(Decimal(50), "oz")]
+
+    model, = locate_literal_text(artwork, "AX-2")
+    assert model["text"] == "AX-2"
+    assert 85 < model["bbox"][0] < model["bbox"][2] < 120
+    assert not locate_literal_text(artwork, "ax-2")
+    wrapped, = locate_literal_text(artwork, "Replace this exact printed phrase.")
+    assert wrapped["bbox"][1] < 312 < wrapped["bbox"][3]
+
+
+def test_sparse_native_copy_is_preserved_when_ocr_overlaps(monkeypatch):
+    def overlapping_ocr(page, regions):
+        text = "Model AX-O2"
+        bbox = pymupdf.Rect(35, 30, 140, 60)
+        return [TextRun(text, [bbox] * len(text), bbox, 12, (1, 0), "tesseract_ocr")], "extracted"
+
+    monkeypatch.setattr("artworkiq.artwork._ocr_runs", overlapping_ocr)
+    with pymupdf.open() as document:
+        page = document.new_page()
+        page.insert_text((40, 50), "Model AX-02", fontsize=12)
+        raw = document.tobytes()
+
+    artwork = get_artwork(raw, "model-code.pdf")
+    model, = locate_literal_text(artwork, "AX-02")
+    assert model["method"] == "native_pdf"
+    assert not locate_literal_text(artwork, "AX-O2")

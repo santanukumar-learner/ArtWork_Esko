@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import {
   BookOpen, ChevronRight, ClipboardCheck, FileCheck2, FileSearch, Files, FolderOpen, History, House, MessageCircle, Plus,
-  RefreshCw, ScanLine, ShieldCheck, TriangleAlert,
+  RefreshCw, ScanLine, Search, ShieldCheck, TriangleAlert,
 } from "lucide-react";
 import { ProjectForm } from "@/components/forms";
 import { DesignChatInbox } from "@/components/design-chat-inbox";
@@ -30,7 +30,7 @@ const links = [
 function Sidebar({ view, project, navigate }: { view: View; project: Project | null; navigate: (view: View) => void }) {
   function item({ id, icon: Icon, label, shortLabel }: typeof links[number]) {
     return <button type="button" key={id} className={cn("nav-link", view === id && "nav-selected")} aria-current={view === id ? "page" : undefined}
-      title={label} onClick={() => navigate(id)}>
+      aria-label={label} title={label} onClick={() => navigate(id)}>
       <Icon size={17} strokeWidth={1.8} aria-hidden="true" />
       <span className="nav-link-label">{label}</span><span className="nav-link-compact">{shortLabel}</span>
     </button>;
@@ -54,33 +54,53 @@ function Dashboard({ projects, busy, refreshing, startDemo, newProject, refresh,
   refresh: () => void; open: (id: string) => void;
 }) {
   const [view, setView] = useState<"all" | "product">("all");
+  const [query, setQuery] = useState("");
   const incoming = projects.filter((project) => project.submitted_by === "product");
-  const visible = view === "product" ? incoming : projects;
+  const searchTerm = query.trim().toLowerCase();
+  const visible = (view === "product" ? incoming : projects).filter(({ name, original }) =>
+    !searchTerm || name.toLowerCase().includes(searchTerm) || original?.filename?.toLowerCase().includes(searchTerm));
+  const emptyTitle = refreshing ? "Loading projects…" : searchTerm ? "No matching projects" : view === "product" ? "No Product Team requests yet" : "No projects yet";
+  const emptyHint = refreshing ? null : searchTerm ? "Try another project name or artwork filename." :
+    view === "product" ? "Requests sent by the Product Team will appear here." : "Create a project or open the example below to start.";
 
   return <>
     <div className="section-heading overview-heading"><div><h1>Design dashboard</h1><p>Open a project to prepare its change brief or check a revised proof.</p></div>
       <Button variant="primary" onClick={newProject}><Plus size={18} /> New project</Button>
     </div>
-    <section className="design-queue" aria-labelledby="design-queue-heading" aria-busy={refreshing}>
+    <section className="design-queue white-panel" aria-labelledby="design-queue-heading" aria-busy={refreshing}>
       <div className="design-queue-heading">
         <h2 id="design-queue-heading">Design queue</h2>
         <Button variant="outline" size="icon" title="Refresh projects" aria-label="Refresh projects" disabled={busy || refreshing} onClick={refresh}>
           <RefreshCw size={15} className={refreshing ? "animate-spin" : undefined} aria-hidden="true" />
         </Button>
       </div>
-      <div className="queue-filters" role="group" aria-label="Filter projects">
-        <Button size="small" variant={view === "all" ? "selected" : "outline"} aria-pressed={view === "all"} onClick={() => setView("all")}>All projects <span>{projects.length}</span></Button>
-        <Button size="small" variant={view === "product" ? "selected" : "outline"} aria-pressed={view === "product"} onClick={() => setView("product")}>From Product Team <span>{incoming.length}</span></Button>
+      <div className="queue-controls">
+        <div className="queue-filters" role="group" aria-label="Filter projects">
+          <Button size="small" variant={view === "all" ? "selected" : "ghost"} aria-pressed={view === "all"} onClick={() => setView("all")}>All projects <span>{projects.length}</span></Button>
+          <Button size="small" variant={view === "product" ? "selected" : "ghost"} aria-pressed={view === "product"} onClick={() => setView("product")}>From Product Team <span>{incoming.length}</span></Button>
+        </div>
+        <label className="queue-search">
+          <Search size={16} aria-hidden="true" />
+          <span className="sr-only">Search design projects</span>
+          <input type="search" placeholder="Search projects" value={query} onChange={(event) => setQuery(event.target.value)} />
+        </label>
       </div>
-      {visible.length ? <div className="project-table design-queue-table">{visible.map((item) => <button type="button" className="project-row" key={item.id} onClick={() => open(item.id)} disabled={busy}>
+      {visible.length ? <div className="project-table design-queue-table">
+        <div className="design-queue-columns" aria-hidden="true">
+          <span>Project</span><span className="design-queue-source">Source</span><span>Review status</span><span>Created</span>
+        </div>
+        {visible.map((item) => <button type="button" className="project-row" key={item.id} onClick={() => open(item.id)} disabled={busy}>
         <span className="project-icon"><FolderOpen size={19} aria-hidden="true" /></span>
         <span className="project-name"><strong title={item.name}>{item.name}</strong><small title={item.original?.filename}>{item.original?.filename}</small></span>
-        {item.submitted_by === "product" && <span className="design-queue-source">Product Team</span>}
+        <span className="design-queue-source">{item.submitted_by === "product" ? "Product Team" : item.demo ? "Example" : "Design Team"}</span>
         <ProjectStageBadge stage={item.status} />
         <time className="project-row-date" dateTime={item.created_at}>{projectDate(item.created_at)}</time>
         <ChevronRight size={16} aria-hidden="true" />
-      </button>)}</div> : <div className="projects-empty"><FolderOpen size={19} aria-hidden="true" />
-        <span>{refreshing ? "Loading the design queue…" : view === "product" ? "Product Team submissions will appear here." : "There are no projects in this workspace yet."}</span></div>}
+      </button>)}</div> : <div className="queue-empty" role="status">
+        <span className="project-icon">{searchTerm ? <Search size={20} aria-hidden="true" /> : <FolderOpen size={20} aria-hidden="true" />}</span>
+        <strong>{emptyTitle}</strong>
+        {emptyHint && <p>{emptyHint}</p>}
+      </div>}
     </section>
     <section className="design-demo white-panel" aria-labelledby="design-demo-heading">
       <span className="team-tile-icon"><FileSearch size={22} aria-hidden="true" /></span>
@@ -307,7 +327,7 @@ export function DesignWorkspace() {
         {notice && <div className="banner banner-success" role="status"><ClipboardCheck size={18} /><span>{notice}</span><Button size="small" variant="ghost" onClick={() => setNotice("")}>Dismiss</Button></div>}
         {view === "dashboard" && <Dashboard projects={projects} busy={busy} refreshing={refreshing} startDemo={startDemo} newProject={() => navigate("new")} refresh={() => void refreshProjects()}
           open={(id) => void update(`/api/projects/${id}`, undefined, "revision")} />}
-        {view === "new" && <><div className="section-heading"><div><span className="eyebrow">Create a review</span><h1>New project</h1><p>Upload the original carton PDF and paste the change request email.</p></div></div>
+        {view === "new" && <><div className="section-heading"><div><span className="eyebrow">Create a review</span><h1>New project</h1><p>Upload the original packaging artwork PDF and paste the change request email.</p></div></div>
           <div className="white-panel intake-panel"><ProjectForm busy={busy} create={(body) => void update("/api/projects", { method: "POST", body }, "revision")} /></div></>}
         {view === "rules" && <Rulebook rules={rules} />}
         {view === "revision" && project && <RevisionPanel key={project.id} project={project} busy={busy}

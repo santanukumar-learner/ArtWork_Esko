@@ -16,10 +16,11 @@ import pymupdf
 from starlette.concurrency import run_in_threadpool
 
 from .access import Team, TeamSessions, auth_routes
-from .artwork import get_artwork
+from .artwork import REVIEWED_ORIGINAL, get_artwork
 from .handoff import (decide_review, freeze_checklist, latest_review, mark_review_superseded,
                       require_approved_brief, review_checklist, send_for_review)
 from .reports import brief_csv, brief_pdf, casebook_pdf, compliance_pdf
+from .quantity import quantity_tokens
 from .revision import analyze_revision
 from .rulebook import default_book, read_book, specification, valid_gtin
 from .store import ProjectNotFound, Store, now, review_cases
@@ -152,7 +153,9 @@ def _create_project(store, original, filename, email, workbook, workbook_name, n
     if len(country) != 2 or not country.isascii() or not country.isalpha():
         raise HTTPException(422, "Use a two-letter market code")
     analysis = _artwork(original, filename)
-    revision = analyze_revision(email, analysis, workbook, workbook_name or "reference.xlsx", country=country)
+    requested_only = not demo and analysis["hash"] != REVIEWED_ORIGINAL
+    revision = analyze_revision(email, analysis, workbook, workbook_name or "reference.xlsx",
+                                country=country, requested_only=requested_only)
     digest = store.save_file(original)
     workbook_ref = None
     if workbook:
@@ -176,15 +179,15 @@ def _create_project(store, original, filename, email, workbook, workbook_name, n
 def _resolve_row(row, target, source):
     target = target.strip()
     field = row["field"]
-    if not target and field != "barcode":
+    if not target and field != "barcode" and not (field == "copy" and row["action"] == "remove"):
         raise HTTPException(422, "Enter the exact approved value")
     if re.sub(r"[.!?]+$", "", target.casefold()) in {"tbd", "pending", "unknown", "not sure", "to be confirmed", "to be determined", "n/a"}:
         raise HTTPException(422, "Leave the row open until an exact approved value is available")
     if field == "barcode" and target and not valid_gtin(target):
         raise HTTPException(422, "Enter the assigned GTIN with its valid check digit")
     mass = r"(?<![-\d.])(\d+(?:[.,]\d+)?)\s*(?:g|kg|oz|lbs?|grams?|kilograms?|ounces?|pounds?)\b"
-    if field == "net_weight" and not any(float(value.replace(",", ".")) > 0 for value in re.findall(mass, target, re.I)):
-        raise HTTPException(422, "Enter an approved weight with units, such as 600 g")
+    if field == "net_weight" and not any(amount > 0 for amount, _ in quantity_tokens(target)):
+        raise HTTPException(422, "Enter an approved net quantity with units, such as 600 g or 750 mL")
     if field == "serving_count" and not re.fullmatch(r"(?:about\s+)?[1-9]\d*(?:\.\d+)?(?:\s+servings?(?:\s+per\s+container)?)?", target, re.I):
         raise HTTPException(422, "Enter the approved serving count")
     if field == "serving_size" and not (re.search(mass, target, re.I) or re.search(r"\d\s*(?:cups?|tbsp|tsp|tablespoons?|teaspoons?|pieces?)\b", target, re.I)):
@@ -198,7 +201,7 @@ def _resolve_row(row, target, source):
     row["status"] = "ready"
     if field == "barcode":
         row["action"] = "replace" if target else "remove"
-    elif row["action"] == "remove":
+    elif row["action"] == "remove" and target:
         row["action"] = "replace"
 
 
@@ -213,7 +216,8 @@ def _verify(store, project_id, data, filename, version, release, rulebook_data=N
     synthetic = synthetic or bool(analysis["fixture_subject"])
     original_data = store.path(project["original"]["sha256"]).read_bytes()
     original = dict(project["original"], source=project["original"]["filename"])
-    book = read_book(rulebook_data)
+    requested_only = contract.get("scope") == "requested"
+    book = read_book(rulebook_data) if rulebook_data is not None or not requested_only else None
     spec = specification(specs_data, specs_filename) if specs_data else None
     references = {}
     if regulatory_data:
@@ -222,11 +226,11 @@ def _verify(store, project_id, data, filename, version, release, rulebook_data=N
                       "pages": len(doc["pages"])}
     actual_product = next((element["text"] for element in original["elements"] if element["field"] == "product_name"), "")
     assessment = verify_proof(original_data, data, original, analysis, contract, book, project["country"],
-                              actual_product or project["name"], release, spec, references)
+                              actual_product or project["name"], release, spec, references, requested_only=requested_only)
     proof = {
         "id": uuid4().hex, "created_at": now(), "contract_version": contract["version"], "synthetic": synthetic,
         **_public_artwork(analysis, store.save_file(data), keep_elements=False), **assessment,
-        "rulebook_sha256": store.save_file(rulebook_data or book.model_dump_json().encode()),
+        "rulebook_sha256": store.save_file(rulebook_data or book.model_dump_json().encode()) if book else None,
         "specification": dict(spec, sha256=store.save_file(specs_data)) if spec else None,
         "regulatory_document": references or None,
     }

@@ -136,12 +136,17 @@ def brief_pdf(project, contract):
 
 def compliance_pdf(project, proof, *, include_audit_reference=True):
     counts = " · ".join(f"{value} {state.replace('_', ' ').lower()}" for state, value in proof["counts"].items())
-    info = [
-        paragraph(f"{proof['readiness'].replace('_', ' ').title()} · {counts}"),
-        paragraph("Final print hold is open for barcode approval." if proof["final_print_hold"] else "The approved GTIN check has passed."),
+    info = [paragraph(f"{proof['readiness'].replace('_', ' ').title()} · {counts}")]
+    if proof.get("review_scope") == "requested":
+        info.append(paragraph("Scope covers requested artwork changes and supplied review sources."))
+    if proof["final_print_hold"]:
+        info.append(paragraph("Final print hold is open for barcode approval."))
+    elif any(item["id"] == "REG-gtin" and item["state"] == "PASS" for item in proof["findings"]):
+        info.append(paragraph("The approved GTIN check has passed."))
+    info.extend([
         paragraph("Synthetic proof for workflow demonstration." if proof["synthetic"] else f"Proof file {proof['filename']}"),
         paragraph(f"Proof SHA-256 {proof['sha256']}"),
-    ]
+    ])
     if include_audit_reference:
         info.append(paragraph("Full extracted values and evidence metadata are available in the JSON audit export."))
     categories = defaultdict(list)

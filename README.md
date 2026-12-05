@@ -31,7 +31,7 @@ Set distinct `ARTWORKIQ_PRODUCT_SIGNUP_CODE` and `ARTWORKIQ_DESIGN_SIGNUP_CODE` 
 
 Existing shared team logins use the usernames `product` and `design` with their corresponding `ARTWORKIQ_PRODUCT_PASSWORD` and `ARTWORKIQ_DESIGN_PASSWORD` settings. Both team sessions can be active in separate tabs.
 
-- **Product Team** submits the original carton PDF, change request email, and optional workbook. Open the request under **Submitted requests** to read the reviewed changes, accept the brief, or request changes. The same request shows the latest revised carton and verification report after Design checks the proof.
+- **Product Team** submits the original packaging artwork PDF, change request email, and optional workbook. Open the request under **Submitted requests** to read the reviewed changes, accept the brief, or request changes. The same request shows the latest revised artwork and verification report after Design checks the proof.
 - **Design Team** reviews the requested changes, accepts the supported rows, and sends the brief for Product approval. Product's acceptance freezes that version and enables proof verification. Choose **Open Berry Crunch demo** to open the standalone sample from the Design dashboard.
 - **Project chat** keeps a separate conversation for each project. Design can switch between projects in the sidebar inbox or open the exact conversation with the chat icon in the project toolbar. Product sees the conversation on its request page. Design-only projects have a Design Team conversation.
 
@@ -39,9 +39,20 @@ The frontend proxies API calls to `http://127.0.0.1:8000` by default. Set `ARTWO
 
 The backend stores project history, decisions, and contract versions in SQLite. Original and proof bytes are stored locally by content hash under `ARTWORKIQ_DATA`, which defaults to `.artworkiq`. Keep that folder to retain local projects across restarts.
 
+## Write a change request
+
+Give each requested edit its own line. Quote exact wording for artwork text and name the printed declaration for quantities.
+
+- `Change the net contents from 500 mL to 750 mL.`
+- `Replace the warning "Disconnect power before opening" with "Switch off power before opening".`
+- `Remove "Promotional pack".`
+- `Add "Batch code on base" below "Model RP-100".`
+
+Design can confirm or edit each row before approval. A request that needs visual judgment or lacks a verifiable location stays open for review. A proof comparison may also flag visible differences outside the approved edit areas.
+
 ## Proof inputs and exports
 
-Choose the frozen checklist version and whether the proof is for an interim or final release. The compliance form can use the bundled company rulebook or a compatible JSON rulebook. Copy the sample schema and keep `version`, `active_version`, rule approval, applicable country and product current. [Dancing Fish demonstration rulebook](backend/artworkiq/dancing-fish.rules.json)
+Choose the frozen checklist version and whether the proof is for an interim or final release. New projects check the approved request and any supplied compliance sources. Add a compatible JSON rulebook under **Additional compliance sources** to run applicable company rules. Keep `version`, `active_version`, rule approval, applicable country and product current. The bundled sample uses the [Dancing Fish demonstration rulebook](backend/artworkiq/dancing-fish.rules.json).
 
 An optional approved-specification workbook uses two columns, with the field key in column A and the approved value in B. Use the `Approved Specifications` sheet and a `status` row whose value is `Approved`. Common field keys include `net_weight`, `ingredients`, `serving_size`, `serving_count`, and `gtin`. Keep one approved value per key and retain the exact approved wording. Enter the GTIN as text to preserve leading zeros. The included draft content sheet belongs with the original artwork in the Revision Assistant.
 

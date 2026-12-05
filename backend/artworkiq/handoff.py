@@ -40,6 +40,7 @@ def review_checklist(project):
         "rows": rows, "protected": deepcopy(revision["protected"]), "questions": deepcopy(revision["questions"]),
         "conflicts": deepcopy(revision["conflicts"]), "original_sha256": project["original"]["sha256"],
         "email_sha256": project["email_sha256"], "status": "interim" if interim else "approved",
+        **({"scope": revision["scope"]} if "scope" in revision else {}),
     }
 
 

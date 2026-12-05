@@ -46,11 +46,15 @@ export function ProjectForm({ busy, create, handoff = false }: { busy: boolean; 
   }
   return <form method="post" onSubmit={submit} aria-busy={!ready || busy}><fieldset className="workflow-form" disabled={!ready}>
     <div className="form-pair">
-      <div className="form-field"><label htmlFor="project-name">Project name<span className="optional">Optional</span></label><input id="project-name" placeholder="e.g. Berry Crunch carton" value={name} onChange={(event) => setName(event.target.value)} /></div>
+      <div className="form-field"><label htmlFor="project-name">Project name<span className="optional">Optional</span></label><input id="project-name" placeholder="e.g. Spring label update" value={name} onChange={(event) => setName(event.target.value)} /></div>
       <div className="form-field"><label htmlFor="market-code">Market code</label><input id="market-code" value={country} onChange={(event) => setCountry(event.target.value.toUpperCase())} title="Use a two-letter country code such as US." maxLength={2} pattern="[A-Z]{2}" required /></div>
     </div>
-    <FileDrop label="Original artwork" detail="Carton artwork (.pdf)" file={artwork} change={setArtwork} accept=".pdf,application/pdf" />
-    <div className="form-field"><label htmlFor="change-email">Change request email</label><textarea id="change-email" rows={7} maxLength={24000} placeholder="Paste the email describing the requested changes" value={email} onChange={(event) => setEmail(event.target.value)} required /></div>
+    <FileDrop label="Original artwork" detail="Packaging artwork (.pdf)" file={artwork} change={setArtwork} accept=".pdf,application/pdf" />
+    <div className="form-field">
+      <label htmlFor="change-email">Change request email</label>
+      <textarea id="change-email" aria-describedby="change-email-hint" rows={7} maxLength={24000} placeholder="Paste the email describing the requested changes" value={email} onChange={(event) => setEmail(event.target.value)} required />
+      <small id="change-email-hint" className="form-action-help">For exact text edits, put the current and new artwork wording in quotation marks.</small>
+    </div>
     <FileDrop label="Reference content sheet" detail="Excel workbook (.xlsx)" file={workbook} change={setWorkbook} accept=".xlsx" optional />
     <div className="form-actions">
       {!hasRequiredSources && <p className="form-action-help">Add the original PDF and change email to continue.</p>}

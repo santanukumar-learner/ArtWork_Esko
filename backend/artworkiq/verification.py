@@ -5,8 +5,9 @@ from decimal import Decimal
 import re
 import unicodedata
 
-from .artwork import PACK_SERVINGS, locate_text
+from .artwork import PACK_SERVINGS, locate_literal_text, locate_text
 from .beta import advise
+from .quantity import quantity_tokens
 from .rulebook import REFERENCES, valid_gtin
 from .visual import compare_pages
 
@@ -51,10 +52,10 @@ def _mapped(ref, maps, proof):
 def _exact(field, target, actual, method=None):
     wanted, observed = normalized(target), normalized(actual)
     if field == "net_weight":
-        wanted_masses = _mass_tokens(wanted)
-        observed_masses = _mass_tokens(observed)
-        if len(wanted_masses) == 1 and observed_masses:
-            return observed_masses == wanted_masses
+        wanted_quantities = quantity_tokens(wanted)
+        observed_quantities = quantity_tokens(observed)
+        if len(wanted_quantities) == 1 and observed_quantities:
+            return observed_quantities == wanted_quantities
     if field == "serving_count" and re.fullmatch(r"\d+(?:\.\d+)?", wanted):
         if method == "tesseract_ocr" and (pack_count := PACK_SERVINGS.fullmatch(observed)):
             return pack_count[1] == wanted
@@ -66,27 +67,23 @@ def _exact(field, target, actual, method=None):
     return wanted.rstrip(".").rstrip() == observed.rstrip(".").rstrip()
 
 
-def _mass_tokens(value):
-    masses = re.findall(r"(?<![\w.+-])(\d+(?:\.\d+)?)\s*(kg|g|lbs?|oz)\b", normalized(value))
-    return [(Decimal(amount), "lb" if unit == "lbs" else unit) for amount, unit in masses]
-
-
 def _expected_scope(field, expected, items):
     if field != "net_weight":
         return items
-    wanted_units = {unit for _, unit in _mass_tokens(expected)}
-    if wanted_units & {"g", "kg"}:
-        wanted_units.update({"g", "kg"})
-    if wanted_units & {"oz", "lb"}:
-        wanted_units.update({"oz", "lb"})
-    matching = [item for item in items if any(unit in wanted_units for _, unit in _mass_tokens(item["text"]))]
+    wanted_units = {unit for _, unit in quantity_tokens(expected)}
+    for group in ({"mg", "g", "kg"}, {"oz", "lb"}, {"ml", "cl", "dl", "l"}):
+        if wanted_units & group:
+            wanted_units.update(group)
+    matching = [item for item in items if any(unit in wanted_units for _, unit in quantity_tokens(item["text"]))]
     return matching or items
 
 
 def _metric_content(items):
-    grams = {amount * (1000 if unit == "kg" else 1)
-             for item in items for amount, unit in _mass_tokens(item["text"]) if unit in {"g", "kg"}}
-    return next(iter(grams)) if len(grams) == 1 else None
+    units = {"mg": ("mass", Decimal(".001")), "g": ("mass", 1), "kg": ("mass", 1000),
+             "ml": ("volume", 1), "cl": ("volume", 10), "dl": ("volume", 100), "l": ("volume", 1000)}
+    values = {(units[unit][0], amount * units[unit][1])
+              for item in items for amount, unit in quantity_tokens(item["text"]) if unit in units}
+    return next(iter(values)) if len(values) == 1 else None
 
 
 def _field_items(artwork, row, maps):
@@ -147,9 +144,146 @@ def _barcode_blank(row, artwork, maps):
     return "PASS", "Visually blank region", "The aligned crop is clear of printed bars and digits.", regions
 
 
-def _contract_check(row, artwork, maps, release):
+def _aligned_copy(item, region):
+    if item["page"] != region["page"]:
+        return False
+    x0, y0, x1, y1 = item["bbox"]
+    left, top, right, bottom = region["bbox"]
+    # A revised phrase can grow in width, and may retain left, right, or centered alignment.
+    same_baseline = min(y1, bottom) - max(y0, top) >= min(y1 - y0, bottom - top) / 2
+    same_alignment = min(abs(x0 - left), abs(x1 - right), abs(x0 + x1 - left - right) / 2) <= 7
+    return same_baseline and same_alignment
+
+
+def _placed_addition(item, anchor, placement):
+    if item["page"] != anchor["page"]:
+        return False
+    x0, y0, x1, y1 = item["bbox"]
+    left, top, right, bottom = anchor["bbox"]
+    same_line = min(y1, bottom) - max(y0, top) >= min(y1 - y0, bottom - top) / 2
+    aligned = min(x1, right) >= max(x0, left) or abs(x0 - left) <= 8
+    after = same_line and -1 <= x0 - right <= 32
+    before = same_line and -1 <= left - x1 <= 32
+    below = aligned and -1 <= y0 - bottom <= 24
+    above = aligned and -1 <= top - y1 <= 24
+    return {"after": after or below, "before": before or above, "below": below, "above": above,
+            "next to": after or before, "near": after or before or below or above}.get(placement, False)
+
+
+def _contains_crop(outer, inner):
+    if outer["page"] != inner["page"]:
+        return False
+    x0, y0, x1, y1 = inner["bbox"]
+    left, top, right, bottom = outer["bbox"]
+    return left - 1 <= x0 <= x1 <= right + 1 and top - 1 <= y0 <= y1 <= bottom + 1
+
+
+def _raster_overlap(artwork, regions):
+    raster = {page["page"]: page.get("raster_regions", []) for page in artwork["pages"]}
+    for region in regions:
+        x0, y0, x1, y1 = region["bbox"]
+        for left, top, right, bottom in raster.get(region["page"], []):
+            overlap = max(0, min(x1, right) - max(x0, left)) * max(0, min(y1, bottom) - max(y0, top))
+            if overlap > (x1 - x0) * (y1 - y0) / 8:
+                return True
+    return False
+
+
+def _verified_copy(items):
+    return [item for item in items if item.get("verification") != "needs_review"]
+
+
+def _blank_copy(ref, maps):
+    inspection = maps[ref["page"]].blank(ref["bbox"])
+    return inspection is not None and inspection[0] < .002 and inspection[1] < 10
+
+
+def _new_visible_copy(item, maps):
+    comparison = maps.get(item["page"])
+    if comparison is None:
+        return False
+    bbox = comparison.original_bbox(item["bbox"])
+    delta = comparison.protected_delta(bbox) if bbox else None
+    return delta is not None and delta[0] >= .009 and delta[1] >= 5
+
+
+def _copy_check(row, artwork, maps):
+    action, target = row["action"], row["target"]
+    refs = row["evidence"]
+    regions = [crop for ref in refs for crop in _mapped(ref, maps, artwork)]
+    old = row.get("old_text") or row.get("current") or ""
+    wanted = locate_literal_text(artwork, target or "")
+    prior = locate_literal_text(artwork, old)
+
+    def finding(state, reason, evidence=()):
+        expected = "Remove the approved text" if action == "remove" else target
+        return entry(row["id"], row["element"], state, expected, display(evidence), reason, row["source"],
+                     "blocker" if row["required"] else "minor", evidence or regions, refs, field="copy")
+
+    if row.get("decision") == "reject":
+        return finding("NOT_ASSESSED", "The reviewer excluded this instruction from the frozen contract.")
+    if row.get("status") != "ready" or target is None:
+        return finding("NEEDS_REVIEW", "The frozen contract preserves this open item for reviewer approval.")
+    if not refs or len(regions) != len(refs):
+        return finding("NEEDS_REVIEW", "Every requested source location must be registered to check the printed copy.", wanted or prior)
+
+    if action == "add":
+        anchor = row.get("anchor")
+        placement = row.get("placement") or "near"
+        anchors = _verified_copy(locate_literal_text(artwork, anchor or ""))
+        by_region = [[item for item in _verified_copy(wanted) if any(
+            _aligned_copy(anchor_item, region) and _placed_addition(item, anchor_item, placement)
+            for anchor_item in anchors
+        ) and _new_visible_copy(item, maps)] for region in regions]
+        if all(by_region):
+            return finding("PASS", "The exact requested copy was added at the requested position relative to its registered anchor.",
+                           list({item["id"]: item for matches in by_region for item in matches}.values()))
+        return finding("NEEDS_REVIEW", "The added copy and its placement could not both be verified at every registered anchor.", wanted)
+
+    target_matches = [[item for item in _verified_copy(wanted) if _aligned_copy(item, region)] for region in regions]
+    retained = [item for item in prior if any(_aligned_copy(item, region) for region in regions)
+                and not any(_contains_crop(target_item, item) for matches in target_matches for target_item in matches)]
+    obsolete = _verified_copy(retained)
+    if obsolete:
+        return finding("FAIL", "The old copy remains visible in a requested region.", obsolete)
+    if action == "remove":
+        if all(_blank_copy(ref, maps) for ref in refs):
+            return finding("PASS", "The registered regions are visibly clear of the old copy.")
+        return finding("NEEDS_REVIEW", "The old copy was not verified, but the mapped regions could not be confirmed clear.", prior)
+    if all(target_matches):
+        matches = list({item["id"]: item for group in target_matches for item in group}.values())
+        if retained or _raster_overlap(artwork, regions):
+            return finding("NEEDS_REVIEW", "The requested text is present. Confirm that the old copy is no longer visible in the mapped regions.",
+                           matches + retained)
+        return finding("PASS", "The exact requested copy is visible at each registered source location.", matches)
+    readable = [item for item in _verified_copy(artwork["lines"]) if any(
+        not matches and _aligned_copy(item, region) for matches, region in zip(target_matches, regions)
+    )]
+    uncertain_in_scope = any(item.get("verification") == "needs_review" and any(
+        not matches and _aligned_copy(item, region) for matches, region in zip(target_matches, regions)
+    ) for item in wanted)
+    if not uncertain_in_scope and (readable or any(
+        not matches and _blank_copy(ref, maps) for matches, ref in zip(target_matches, refs)
+    )):
+        return finding("FAIL", "The exact requested copy is missing from a readable or visibly blank source location.", readable)
+    return finding("NEEDS_REVIEW", "The exact requested copy could not be verified at every registered source location.", wanted)
+
+
+def _contract_check(row, artwork, maps, release, *, requested_only=False):
+    if row["field"] == "copy":
+        return _copy_check(row, artwork, maps)
+    if row["field"] == "unresolved":
+        return entry(row["id"], row["element"], "NEEDS_REVIEW", row["target"], None,
+                     "This request has no executable check. Confirm it against the proof.", row["source"],
+                     "blocker" if row["required"] else "minor", original_evidence=row["evidence"], field="unresolved")
     field, target = row["field"], row["target"]
     observed, regions = _field_items(artwork, row, maps)
+    if requested_only and regions:
+        observed = [item for item in observed if any(
+            item["page"] == crop["page"] and (
+                _point_in(item["bbox"], crop["bbox"], 7) or _aligned_copy(item, crop)
+            ) for crop in regions
+        )]
     evidence = observed or regions
     actual = display(observed)
     expected = "Blank region for interim proof" if field == "barcode" and target == "" else target
@@ -177,6 +311,8 @@ def _contract_check(row, artwork, maps, release):
         if obsolete or not matches or len(matches) != len(considered):
             state, reason = "FAIL", "Readable proof evidence differs from the approved value or contains obsolete copy."
             evidence = list({item["id"]: item for item in [*observed, *obsolete]}.values())
+        elif requested_only and any(item.get("verification") == "needs_review" for item in matches):
+            state, reason = "NEEDS_REVIEW", "The target was found in extracted text that requires visual confirmation."
         elif len(regions) != len(row["evidence"]):
             state, reason = "NEEDS_REVIEW", "The target is present, but one or more required artwork regions could not be registered."
         elif not regions:
@@ -244,9 +380,9 @@ def _presence(artwork, items, field):
     return "FAIL", "The mandatory field was not located in the readable text of the supplied proof."
 
 
-def _gtin(artwork, spec, release):
+def _gtin(artwork, spec, release, contract_gtin=None):
     items = elements(artwork, "barcode")
-    value = _approved_spec(spec, "gtin")
+    value = _approved_spec(spec, "gtin") or contract_gtin
     decoded = [item for item in items if item["method"] == "barcode_decode" and item.get("symbology") in {
         "UPC-A", "EAN-8", "EAN-13", "ITF", "ITF-14"
     } and valid_gtin(item["text"])]
@@ -262,11 +398,11 @@ def _gtin(artwork, spec, release):
     elif len(decoded) != len(items):
         state, reason = "NEEDS_REVIEW", "At least one barcode candidate lacks a supported, valid retail GTIN decode."
     else:
-        state, reason = "PASS", "Decoded retail GTIN matches the value in the approved specification."
+        state, reason = "PASS", "Decoded retail GTIN matches the approved value."
     return state, reason, items, value
 
 
-def _regulatory(artwork, country, release, spec, original, rows):
+def _regulatory(artwork, country, release, spec, original, rows, *, only_gtin=False, contract_gtin=None):
     findings = []
     for field, label in [
         ("net_weight", "Net quantity statement"),
@@ -278,6 +414,8 @@ def _regulatory(artwork, country, release, spec, original, rows):
         ("claims", "No Added Sugar claim"),
         ("gtin", "GS1 assignment and final barcode"),
     ]:
+        if only_gtin and field != "gtin":
+            continue
         citation, url = REFERENCES[field]
         items = elements(artwork, {"dual_units": "net_weight", "gtin": "barcode"}.get(field, field))
         original_evidence = []
@@ -286,7 +424,7 @@ def _regulatory(artwork, country, release, spec, original, rows):
         if country != "US" and field != "gtin":
             state, reason = "NOT_ASSESSED", "The selected market is outside the scope of these U.S. checks."
         elif field == "gtin":
-            state, reason, items, approved = _gtin(artwork, spec, release)
+            state, reason, items, approved = _gtin(artwork, spec, release, contract_gtin)
             prior = elements(original, "barcode")
             prior_mass = _metric_content(elements(original, "net_weight"))
             proof_mass = _metric_content(elements(artwork, "net_weight"))
@@ -304,8 +442,11 @@ def _regulatory(artwork, country, release, spec, original, rows):
                 if retired and release == "final":
                     state, reason = "FAIL", "The original GTIN remains on the final proof after the declared net content changed."
                     items = retired + elements(artwork, "net_weight")
-            expected = (f"Assigned GTIN {approved['value']} · {spec['filename']} · {approved['cell']}" if approved
-                        else "Approved GTIN for final release, with reassignment if required")
+            if approved:
+                source = approved["source"] if "source" in approved else f"{spec['filename']} · {approved['cell']}"
+                expected = f"Assigned GTIN {approved['value']} · {source}"
+            else:
+                expected = "Approved GTIN for final release, with reassignment if required"
             severity = "blocker"
         elif field == "dual_units":
             actual = normalized(display(items))
@@ -357,15 +498,23 @@ def _regulatory(artwork, country, release, spec, original, rows):
     return findings
 
 
+def _rule_applies(rule, country, product):
+    product_key = re.sub(r"^product name\s*:\s*", "", normalized(product))
+    return rule.country.strip().upper() in {"*", country} and (rule.product == "*" or normalized(rule.product) == product_key)
+
+
+def _active_rule(rule, book):
+    return book.version == book.active_version and rule.effective_version == book.version and rule.status == "approved"
+
+
 def _company(artwork, book, country, product, contracted, protected, regulatory, interim_release):
     findings = []
-    product_key = re.sub(r"^product name\s*:\s*", "", normalized(product))
-    for rule in book.rules:
+    for rule in book.rules if book else ():
         items = elements(artwork, rule.field)
         observed = display(items)
-        if book.version != book.active_version or rule.effective_version != book.version or rule.status != "approved":
+        if not _active_rule(rule, book):
             state, reason = "NOT_ASSESSED", "This rulebook or entry is outside its approved active version."
-        elif rule.country.strip().upper() not in {"*", country} or (rule.product != "*" and normalized(rule.product) != product_key):
+        elif not _rule_applies(rule, country, product):
             state, reason = "NOT_ASSESSED", "The rule does not apply to the selected market/product."
         elif rule.validation == "manual":
             state, reason = "NEEDS_REVIEW", "Company policy requires a reviewer to confirm the supporting specification."
@@ -374,15 +523,18 @@ def _company(artwork, book, country, product, contracted, protected, regulatory,
         elif rule.validation == "contract":
             candidates = [item for item in contracted if item["field"] == rule.field and item["state"] != "NOT_ASSESSED"]
             if candidates:
-                state, reason, items = (candidates[0][key] for key in ("state", "reason", "evidence"))
-                observed = candidates[0]["observed"]
+                assessment = min(candidates, key=lambda item: {"FAIL": 0, "NEEDS_REVIEW": 1, "PASS": 2}[item["state"]])
+                state, reason, items, observed = (assessment[key] for key in ("state", "reason", "evidence", "observed"))
             else:
                 state, reason = "NEEDS_REVIEW", "The job has no approved target for this field."
         elif rule.validation == "barcode":
             barcode = next((item for item in contracted if item["field"] == "barcode"
                             and item["state"] != "NOT_ASSESSED"), None) if interim_release else None
-            assessment = barcode or next(item for item in regulatory if item["field"] == "gtin")
-            state, reason, items, observed = (assessment[key] for key in ("state", "reason", "evidence", "observed"))
+            assessment = barcode or next((item for item in regulatory if item["field"] == "gtin"), None)
+            if assessment:
+                state, reason, items, observed = (assessment[key] for key in ("state", "reason", "evidence", "observed"))
+            else:
+                state, reason = "NEEDS_REVIEW", "The job has no barcode assessment for this policy."
         elif rule.validation == "protected":
             fields = {"certification", "symbol", "recycling"} if rule.field == "symbols" else {rule.field}
             candidates = [item for item in protected if rule.field == "protected" or item["field"] in fields]
@@ -449,11 +601,42 @@ def _authorized_ingredient_reflow(original, proof, rows, maps):
     return regions
 
 
+def _requested_protected(original, contract, rules):
+    fields = {rule.field for rule in rules if rule.validation == "protected"}
+    if "protected" in fields:
+        return contract["protected"] or original["elements"]
+    if "symbols" in fields:
+        fields.update({"certification", "symbol", "recycling"})
+    return [item for item in original["elements"] if item["field"] in fields]
+
+
+def _approved_crops(rows, findings, page, mapping, requested_only):
+    approved = [row for row in rows if row["action"] in {"replace", "remove", "add"}
+                and row.get("decision") not in {"reject", "clarify"} and not row.get("freeze_reason")
+                and (not requested_only or row["status"] == "ready")]
+    source = [ref["bbox"] for row in approved if row["action"] != "add" for ref in row["evidence"] if ref["page"] == page]
+    if not requested_only:
+        return source
+    # A passing replacement or addition may extend beyond the old text. Mask only evidence from
+    # verified copies, never their surrounding line, and map it back into the original coordinates.
+    ids = {row["id"] for row in approved if row["action"] != "remove"}
+    for finding in findings:
+        if finding["id"] not in ids or finding["state"] != "PASS":
+            continue
+        for ref in finding["evidence"]:
+            if ref["page"] == page and (bbox := mapping.original_bbox(ref["bbox"])):
+                source.append(bbox)
+    return source
+
+
 def verify_proof(original_data, proof_data, original, artwork, contract, book, country, product,
-                 release, spec=None, regulations=None):
+                 release, spec=None, regulations=None, *, requested_only=False):
+    rows = contract["rows"]
+    if requested_only:
+        rows = [row for row in rows if row.get("category", "explicit") in {"explicit", "manual"} and row.get("decision") != "reject"]
     maps = compare_pages(original_data, proof_data)
-    contracted = [_contract_check(row, artwork, maps, release) for row in contract["rows"]]
-    for row in contract["rows"]:
+    contracted = [_contract_check(row, artwork, maps, release, requested_only=requested_only) for row in rows]
+    for row in rows if not requested_only else ():
         if row["field"] != "sweetener" or row.get("decision") == "reject" or row["status"] == "ready":
             continue
         # The authorization to replace honey is clear even while the new percentage is pending.
@@ -464,26 +647,34 @@ def verify_proof(original_data, proof_data, original, artwork, contract, book, c
                 display(retained), "The prior sweetener remains visible. Approved date-syrup wording is tracked separately.",
                 row["source"], "blocker", retained, row["evidence"], field="sweetener",
             ))
-    protected = _protected(original, artwork, contract, maps)
-    regulatory = _regulatory(artwork, country, release, spec, original, contract["rows"])
+    rules = [rule for rule in book.rules if _active_rule(rule, book) and _rule_applies(rule, country, product)] if book else []
+    protected_contract = dict(contract, protected=_requested_protected(original, contract, rules)) if requested_only else contract
+    protected = _protected(original, artwork, protected_contract, maps)
+    barcode_rows = [row for row in rows if row["field"] == "barcode"]
+    assess_gtin = barcode_rows or (spec and spec["fields"].get("gtin")) or any(rule.validation == "barcode" for rule in rules)
+    approved_gtins = {row["target"] for row in barcode_rows if row["status"] == "ready" and row["target"]
+                      and valid_gtin(row["target"])}
+    contract_gtin = None
+    if requested_only and len(approved_gtins) == 1:
+        contract_gtin = {"value": next(iter(approved_gtins)), "source": "Approved revision checklist"}
+    regulatory = _regulatory(artwork, country, release, spec, original, rows, only_gtin=requested_only,
+                             contract_gtin=contract_gtin) if not requested_only or assess_gtin else []
     company = _company(artwork, book, country, product, contracted, protected, regulatory, release == "interim")
-    ingredient_reflow = _authorized_ingredient_reflow(original, artwork, contract["rows"], maps)
+    ingredient_reflow = _authorized_ingredient_reflow(original, artwork, rows, maps)
+    requested_pages = {ref["page"] for row in rows for ref in row["evidence"]}
     extra = []
     for page in original["pages"]:
         page_num = page["page"]
         mapping = maps.get(page_num)
         if mapping is None:
-            extra.append(entry(f"ALIGN-{page_num}", "Visual alignment", "NEEDS_REVIEW", "Comparable registered panels",
-                               None, "The proof page is missing or reliable page anchors were unavailable.",
-                               "OpenCV page registration", category="visual"))
+            if not requested_only or page_num in requested_pages:
+                extra.append(entry(f"ALIGN-{page_num}", "Visual alignment", "NEEDS_REVIEW", "Comparable registered panels",
+                                   None, "The proof page is missing or reliable page anchors were unavailable.",
+                                   "OpenCV page registration", category="visual"))
             continue
-        authorized = [
-            ref["bbox"] for row in contract["rows"] if row["action"] in {"replace", "remove"}
-            and row.get("decision") not in {"reject", "clarify"} and not row.get("freeze_reason")
-            for ref in row["evidence"] if ref["page"] == page_num
-        ]
+        authorized = _approved_crops(rows, contracted, page_num, mapping, requested_only)
         authorized.extend(ref["bbox"] for ref in ingredient_reflow if ref["page"] == page_num)
-        for index, (pixels, bbox) in enumerate(mapping.unexpected(authorized), start=1):
+        for index, (pixels, bbox) in enumerate(mapping.unexpected(authorized, margin=4 if requested_only else 10), start=1):
             actual = mapping.proof_bbox(bbox)
             if actual is None:
                 continue
@@ -496,12 +687,18 @@ def verify_proof(original_data, proof_data, original, artwork, contract, book, c
     if len(artwork["pages"]) > len(original["pages"]):
         extra.append(entry("ALIGN-NEW", "Extra proof pages", "NEEDS_REVIEW", "Mapped artwork pages", str(len(artwork["pages"])),
                            "Additional pages lack original anchors.", "Page inventory", category="visual"))
+    if requested_only and len(artwork["pages"]) < len(original["pages"]):
+        extra.append(entry("ALIGN-MISSING", "Missing proof pages", "NEEDS_REVIEW", str(len(original["pages"])),
+                           str(len(artwork["pages"])), "The revised proof has fewer pages than the original artwork.",
+                           "Page inventory", category="visual"))
     if regulations:
         extra.append(entry("REG-upload", "Supplied regulatory document", "NOT_ASSESSED", "Validated applicability and mapping",
                            regulations["filename"], "The reference is recorded for review. It has no vetted executable rule mapping.",
                            regulations["filename"], category="regulatory"))
     specification_fields = ("net_weight", "oil", "sweetener", "slogan", "serving_count", "serving_size",
                             "ingredients", "nutrition")
+    if requested_only:
+        specification_fields += ("allergens", "claims", "manufacturer", "product_name", "storage")
     if spec and spec["approved"]:
         for field in specification_fields:
             approved = _approved_spec(spec, field)
@@ -520,7 +717,9 @@ def verify_proof(original_data, proof_data, original, artwork, contract, book, c
             extra.append(entry(f"SPEC-{field}", f"Approved specification · {field.replace('_', ' ')}", state, approved["value"],
                                display(items), "Compare the observed field with the reviewer-issued workbook value.",
                                f"{spec['filename']} · {approved['cell']}", "blocker", items, category="specification"))
-    if not spec or not spec["approved"] or not any(_approved_spec(spec, field) for field in (*specification_fields, "gtin")):
+    if (spec is not None or not requested_only) and (
+        not spec or not spec["approved"] or not any(_approved_spec(spec, field) for field in (*specification_fields, "gtin"))
+    ):
         extra.append(entry("SPEC-status", "Approved product specification", "NEEDS_REVIEW", "Approved exact product values", None,
                            "The uploaded materials do not establish a revised approved specification.",
                            "Product specification intake", "blocker", category="specification"))
@@ -528,7 +727,9 @@ def verify_proof(original_data, proof_data, original, artwork, contract, book, c
     advise(proof_data, findings)
     counts = dict.fromkeys(("PASS", "FAIL", "NEEDS_REVIEW", "NOT_ASSESSED"), 0) | dict(Counter(item["state"] for item in findings))
     readiness = ("BLOCKED" if counts["FAIL"] else "REVIEW_REQUIRED" if counts["NEEDS_REVIEW"] else "READY_FOR_SIGN_OFF")
-    if release == "final" and next(item for item in regulatory if item["field"] == "gtin")["state"] != "PASS":
+    gtin = next((item for item in regulatory if item["field"] == "gtin"), None)
+    final_print_hold = gtin is not None and gtin["state"] != "PASS"
+    if release == "final" and final_print_hold:
         readiness = "BLOCKED"
     if release == "final" and readiness == "READY_FOR_SIGN_OFF" and any(
         item["category"] == "company" and item["severity"] in {"blocker", "major"}
@@ -537,5 +738,5 @@ def verify_proof(original_data, proof_data, original, artwork, contract, book, c
     ):
         readiness = "REVIEW_REQUIRED"
     return {"findings": findings, "counts": counts, "readiness": readiness, "release": release,
-            "rulebook_version": book.version, "rulebook_name": book.name,
-            "final_print_hold": next(item for item in regulatory if item["field"] == "gtin")["state"] != "PASS"}
+            "rulebook_version": book.version if book else None, "rulebook_name": book.name if book else None,
+            "review_scope": "requested" if requested_only else "legacy", "final_print_hold": final_print_hold}

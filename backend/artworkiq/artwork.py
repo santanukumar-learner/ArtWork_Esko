@@ -8,8 +8,11 @@ from itertools import chain
 import os
 from pathlib import Path
 import re
+import unicodedata
 
 import pymupdf as pdf
+
+from .quantity import MASS_PATTERN, MASS_RE, QUANTITY_LABEL_RE, QUANTITY_RE
 
 
 TECHNICAL_LAYERS = {
@@ -18,13 +21,7 @@ TECHNICAL_LAYERS = {
     "inkfree artwork panel", "outside bleed", "outside coating", "overall dimensions",
 }
 PANEL_NAME = re.compile(r"^(front|back|rear|left|right|side|top|bottom) panel$", re.I)
-NET_WEIGHT = re.compile(
-    r"\b(?:net\s*(?:wt\.?|weight|quantity)\s*[:.]?\s*)?\d+(?:\.\d+)?\s*"
-    r"(?:kg|g|oz|lbs?)\b",
-    re.I,
-)
-NET_WEIGHT_LABEL = re.compile(r"\bnet\s*(?:wt\.?|weight|quantity)\b", re.I)
-OCR_MASS = re.compile(r"\b\d+(?:\.\d+)?\s*(?:kg|g|oz|lbs?)\b", re.I)
+STANDALONE_MASS = re.compile(rf"{MASS_PATTERN}(?:\s*\(\s*{MASS_PATTERN}\s*\))?", re.I)
 OCR_BARCODE_PLACEHOLDER = re.compile(r"\bbarcode\s+(?:pending|placeholder|area)\b", re.I)
 OIL = re.compile(
     r"\b(?:[\w-]+\s+){0,3}?oil\b(?:\s*\([^()]*\)|\s+only\b)?", re.I
@@ -345,34 +342,48 @@ def _nutrient_mass(run, neighbors):
     )
 
 
-def _ocr_weight(run, runs):
-    label = NET_WEIGHT_LABEL.search(run.text)
-    if not label:
+def _quantity_below(run, runs):
+    if abs(run.direction[1]) > 0.05:
         return None
-    if match := OCR_MASS.search(run.text, label.end()):
-        return run, match
-    # A quantity immediately below its printed label is evidence. Restrict
-    # pairing to this area so numbers in a nutrition table stay out of scope.
     nearest = []
     label_height = max(run.rect.height, 10)
     for candidate in runs:
-        text = candidate.text.strip()
-        match = OCR_MASS.fullmatch(text)
-        if not match or candidate is run:
+        if candidate is run or abs(candidate.direction[1]) > 0.05:
+            continue
+        start = len(candidate.text) - len(candidate.text.lstrip())
+        end = len(candidate.text.rstrip())
+        match = QUANTITY_RE.fullmatch(candidate.text, start, end)
+        if not match:
             continue
         if not run.rect.y0 < candidate.rect.y0 <= run.rect.y1 + 1.3 * label_height:
             continue
         if not run.rect.x0 - 15 <= candidate.rect.x0 <= run.rect.x1 + 15:
             continue
         distance = (candidate.rect.y0 - run.rect.y0) + abs(candidate.rect.x0 - run.rect.x0)
-        nearest.append((distance, candidate))
+        nearest.append((distance, candidate, match))
     if nearest:
-        candidate = min(nearest, key=lambda pair: pair[0])[1]
-        return candidate, OCR_MASS.search(candidate.text)
+        _, candidate, match = min(nearest, key=lambda pair: pair[0])
+        return candidate, *match.span()
     return None
 
 
-def _text_elements(runs, page, labels, source, image_only=False):
+def _net_quantities(run, runs, value_only=False):
+    for label in QUANTITY_LABEL_RE.finditer(run.text):
+        first = True
+        previous_end = label.end()
+        for match in QUANTITY_RE.finditer(run.text, previous_end):
+            separators = r"[\s:.=(]*" if first else r"[\s()/]*"
+            if not re.fullmatch(separators, run.text[previous_end:match.start()]):
+                break
+            yield run, label.start() if first and not value_only else match.start(), match.end()
+            first = False
+            previous_end = match.end()
+        if first and re.fullmatch(r"[\s:.]*", run.text[label.end():]):
+            if below := _quantity_below(run, runs):
+                yield below
+
+
+def _text_elements(runs, page, labels, source, image_only=False, legacy_dieline=False):
     elements = []
     for index, run in enumerate(runs):
         value = _clean(run.text)
@@ -393,28 +404,14 @@ def _text_elements(runs, page, labels, source, image_only=False):
                 runs, index, re.compile(r"^(nutrition|dietary|ingredients|serving|storage|store)\b", re.I)
             )
             elements.append(_from_run("allergens", section, page, labels, source))
-        if image_only and run.method == "tesseract_ocr":
-            if weight := _ocr_weight(run, runs):
-                weight_run, match = weight
-                elements.append(_from_run("net_weight", weight_run, page, labels, source, *match.span()))
-            if placeholder := OCR_BARCODE_PLACEHOLDER.search(run.text):
-                elements.append(_from_run("barcode_placeholder", run, page, labels, source, *placeholder.span()))
-        else:
-            explicit_weight = NET_WEIGHT_LABEL.search(value)
-            weight_run = run
-            if explicit_weight and not NET_WEIGHT.search(run.text):
-                below = [candidate for candidate in runs
-                         if candidate is not run and re.fullmatch(r"(?:\d+(?:\.\d+)?\s*(?:kg|g|oz|lbs?)?|kg|g|oz|lbs?)", candidate.text.strip(), re.I)
-                         and run.rect.y0 <= candidate.rect.y0 <= run.rect.y1 + 35
-                         and abs(candidate.rect.x0 - run.rect.x0) < max(run.rect.width, 65)]
-                if below:
-                    weight_run = _combine([run, *sorted(below, key=lambda item: (round(item.rect.y0 / 12), item.rect.x0))])
-            standalone_weight = re.fullmatch(
-                r"[\d.]+\s*(?:g|kg|oz|lbs?)\s*(?:\([\d.]+\s*(?:g|kg|oz|lbs?)\))?", value, re.I
-            )
-            if explicit_weight or (standalone_weight and not _nutrient_mass(run, runs[max(0, index - 4):index])):
-                for match in NET_WEIGHT.finditer(weight_run.text):
-                    elements.append(_from_run("net_weight", weight_run, page, labels, source, *match.span()))
+        for quantity_run, start, end in _net_quantities(run, runs, value_only=image_only):
+            elements.append(_from_run("net_weight", quantity_run, page, labels, source, start, end))
+        if legacy_dieline and run.method == "native_pdf" and STANDALONE_MASS.fullmatch(value):
+            if not _nutrient_mass(run, runs[max(0, index - 4):index]):
+                for match in MASS_RE.finditer(run.text):
+                    elements.append(_from_run("net_weight", run, page, labels, source, *match.span()))
+        if placeholder := OCR_BARCODE_PLACEHOLDER.search(run.text):
+            elements.append(_from_run("barcode_placeholder", run, page, labels, source, *placeholder.span()))
         if re.fullmatch(r"(?:nutrition facts|supplement facts)", value, re.I):
             section = _continuation(
                 runs, index, re.compile(r"^(ingredients|allergen|packaging|made|produced|store)\b", re.I)
@@ -429,19 +426,23 @@ def _text_elements(runs, page, labels, source, image_only=False):
             elements.append(_from_run("storage", run, page, labels, source))
         if re.match(r"^packaging\s+powered\s+by\b", value, re.I):
             elements.append(_from_run("packaging_credit", run, page, labels, source))
-        if re.match(r"^(?:product\s+name\s*:\s*.*|berry\s+crunch)$", value, re.I):
+        if (re.fullmatch(r"product\s+name\s*:\s*.+", value, re.I)
+                or legacy_dieline and value.casefold() == "berry crunch"):
             elements.append(_from_run("product_name", run, page, labels, source))
         for field, pattern in (
-            ("slogan", SLOGAN), ("serving_count", SERVINGS), ("serving_count", PACK_SERVINGS), ("serving_size", SERVING_SIZE), ("claims", CLAIMS)
+            ("serving_count", SERVINGS), ("serving_count", PACK_SERVINGS), ("serving_size", SERVING_SIZE), ("claims", CLAIMS)
         ):
             for match in pattern.finditer(run.text):
                 elements.append(_from_run(field, run, page, labels, source, *match.span()))
         label = SLOGAN_LABEL.match(run.text.lstrip())
-        if label and not SLOGAN.search(run.text):
+        demo_slogan = SLOGAN.search(run.text) if legacy_dieline else None
+        if demo_slogan:
+            elements.append(_from_run("slogan", run, page, labels, source, *demo_slogan.span()))
+        if label and not demo_slogan:
             offset = len(run.text) - len(run.text.lstrip())
             elements.append(_from_run("slogan", run, page, labels, source,
                                       offset + label.start(1), offset + label.end(1)))
-        if SLOGAN_PREFIX.match(value) and not SLOGAN.search(run.text):
+        if legacy_dieline and SLOGAN_PREFIX.match(value) and not demo_slogan:
             candidate = _continuation(runs, index, re.compile(r"^(ingredients|allergen|nutrition|serving)\b", re.I))
             match = SLOGAN.search(candidate.text)
             if match:
@@ -597,6 +598,85 @@ def _same_ocr_region(first, second):
     return area > 0 and (a & b).get_area() >= 0.75 * area
 
 
+def _literal_line(item, geometry):
+    if not geometry:
+        normalized = unicodedata.normalize("NFC", _clean(item["text"]))
+        return normalized, [pdf.Rect(item["bbox"])] * len(normalized), True
+    chunks = []
+    for char, box in zip(geometry["text"], geometry["boxes"]):
+        if char.isspace():
+            if chunks and chunks[-1][0] != " ":
+                chunks.append((" ", pdf.Rect()))
+        elif chunks and unicodedata.combining(char):
+            previous, bounds = chunks[-1]
+            chunks[-1] = previous + char, bounds | (pdf.Rect(box) if box else pdf.Rect())
+        else:
+            chunks.append((char, pdf.Rect(box) if box else pdf.Rect()))
+    if chunks and chunks[-1][0] == " ":
+        chunks.pop()
+    normalized = [(unicodedata.normalize("NFC", chunk), box) for chunk, box in chunks]
+    return ("".join(chunk for chunk, _ in normalized),
+            [box for chunk, box in normalized for _ in chunk], geometry["horizontal"])
+
+
+def _adjacent_literal_lines(first, second):
+    if first["page"] != second["page"] or first.get("method") != second.get("method"):
+        return False
+    a, b = pdf.Rect(first["bbox"]), pdf.Rect(second["bbox"])
+    height = max(1, min(a.height, b.height))
+    return (
+        a.y0 + height * .5 < b.y0 <= a.y1 + max(6, height)
+        and abs(a.x0 - b.x0) <= max(16, 1.5 * height)
+        and min(a.x1, b.x1) > max(a.x0, b.x0)
+    )
+
+
+def locate_literal_text(artwork, phrase):
+    """Find exact printed words, preserving punctuation, case, and source geometry."""
+    literal = unicodedata.normalize("NFC", _clean(phrase or ""))
+    if not literal:
+        return []
+    leading = r"(?<!\w)(?<!\w[.-])" if re.match(r"\w", literal) else ""
+    trailing = r"(?!\w|[.-]\w)" if re.search(r"\w$", literal) else ""
+    pattern = re.compile(leading + re.escape(literal) + trailing)
+    geometry = artwork.get("text_geometry", {})
+    lines = [item for item in artwork.get("lines", []) if item.get("bbox") and item.get("page")]
+    found = []
+
+    def record(item, text, boxes, start=None):
+        for match in pattern.finditer(text):
+            if start is not None and not match.start() < start < match.end():
+                continue
+            if item["id"] not in geometry and match.span() != (0, len(text)):
+                continue
+            bounds = _join_rects(boxes[match.start():match.end()])
+            if bounds.is_empty or any(other["page"] == item["page"] and _same_ocr_region(other["bbox"], bounds)
+                                      for other in found):
+                continue
+            bbox = _bbox(bounds)
+            digest = sha256(f"{item['page']}:{bbox}:{match[0]}".encode()).hexdigest()[:12]
+            found.append(dict(item, id=f"literal-{digest}", text=match[0], bbox=bbox))
+
+    for index, item in enumerate(lines):
+        text, boxes, horizontal = _literal_line(item, geometry.get(item["id"]))
+        record(item, text, boxes)
+        if not horizontal or " " not in literal:
+            continue
+        previous = item
+        for other in lines[index + 1:index + 6]:
+            if not _adjacent_literal_lines(previous, other):
+                break
+            appended, other_boxes, horizontal = _literal_line(other, geometry.get(other["id"]))
+            if not appended or not horizontal:
+                break
+            boundary = len(text)
+            text += " " + appended
+            boxes += [None] + other_boxes
+            record(item, text, boxes, start=boundary)
+            previous = other
+    return found
+
+
 def locate_ocr_phrase(artwork, phrase):
     """Find a literal phrase across adjacent lines of printed raster copy."""
     words = re.findall(r"\w+", phrase.casefold())
@@ -657,15 +737,24 @@ def locate_ocr_phrase(artwork, phrase):
 def get_artwork(data: bytes, source: str = "artwork.pdf") -> dict:
     """Return measured evidence in one-based, displayed PDF point coordinates."""
     digest = sha256(data).hexdigest()
-    pages, elements, lines = [], [], []
+    pages, elements, lines, text_geometry = [], [], [], {}
     with pdf.open(stream=data, filetype="pdf") as document:
         if document.needs_pass:
             raise ValueError("Password-protected artwork PDFs must be unlocked before analysis.")
         if not document.page_count:
             raise ValueError("The artwork PDF has no pages.")
+        metadata = document.metadata
+        legacy_dieline = digest == REVIEWED_ORIGINAL or (
+            (metadata.get("title") or "").startswith("ArtworkIQ synthetic Berry Crunch proof ")
+            and metadata.get("subject") == "Synthetic software comparison fixture. Do not use for commercial production."
+        )
         for page in document:
             drawings = _drawings(page)
             runs, labels = _native_runs(page, drawings)
+            if not legacy_dieline:
+                # Outside the measured demo template, a panel name does not
+                # identify a drawn panel boundary. Retain page and PDF points.
+                labels = []
             native_text = "\n".join(_clean(run.text) for run in runs)
             image_only = not native_text
             native_readable = len(re.findall(r"\b[\w-]{2,}\b", native_text)) >= 4
@@ -678,8 +767,11 @@ def get_artwork(data: bytes, source: str = "artwork.pdf") -> dict:
             ocr_status = "not_required"
             if not native_readable:
                 recognized, ocr_status = _ocr_runs(page, raster_regions if image_only else ())
-                if recognized:
-                    runs = recognized
+                native = runs
+                runs = native + [
+                    run for run in recognized
+                    if not any(_same_ocr_region(run.rect, exact.rect) for exact in native)
+                ]
             pages.append({
                 "page": page.number + 1,
                 "width": round(page.rect.width, 2), "height": round(page.rect.height, 2),
@@ -688,8 +780,18 @@ def get_artwork(data: bytes, source: str = "artwork.pdf") -> dict:
                 "readable": native_readable or ocr_status == "extracted",
                 "raster_regions": raster_regions,
             })
-            lines.extend(_from_run("text", run, page, labels, source) for run in runs)
-            elements.extend(_text_elements(runs, page, labels, source, image_only=image_only))
+            rotation = page.rotation_matrix
+            origin = pdf.Point() * rotation
+            for run in runs:
+                line = _from_run("text", run, page, labels, source)
+                lines.append(line)
+                direction = pdf.Point(*run.direction) * rotation - origin
+                text_geometry[line["id"]] = {
+                    "text": run.text,
+                    "boxes": [_bbox(box * rotation) if box is not None else None for box in run.boxes],
+                    "horizontal": abs(direction.y) < 0.05 and direction.x > 0,
+                }
+            elements.extend(_text_elements(runs, page, labels, source, image_only=image_only, legacy_dieline=legacy_dieline))
             elements.extend(_barcode_elements(page, labels, source, drawings))
             if page.number == 0 and digest == REVIEWED_ORIGINAL:
                 elements.extend(
@@ -715,4 +817,4 @@ def get_artwork(data: bytes, source: str = "artwork.pdf") -> dict:
             continue
         selected.append(item)
     elements = selected
-    return {"source": source, "hash": digest, "pages": pages, "elements": elements, "lines": lines}
+    return {"source": source, "hash": digest, "pages": pages, "elements": elements, "lines": lines, "text_geometry": text_geometry}
